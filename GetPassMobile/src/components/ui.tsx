@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
   StyleSheet,
   TextInputProps,
   TextStyle,
@@ -8,6 +11,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { background, insetSurfaceStyle, raisedSurface } from '../theme/neumorphism';
 import { Text, TextInput } from './LocalizedText';
 import { formatPlate } from '../utils/formatPlate';
@@ -89,6 +93,81 @@ export function FieldLabel({ label }: { label: string }) {
 
 export function Input(props: TextInputProps) {
   return <TextInput {...props} style={[styles.input, props.style]} placeholderTextColor="#999" />;
+}
+
+function toDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateInputValue(value: string): Date {
+  if (!value) return new Date();
+  const parsed = new Date(`${value}T00:00:00`);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+interface DatePickerFieldProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  style?: ViewStyle;
+}
+
+// Tappable field that opens the native date picker and reports the selection as a
+// YYYY-MM-DD string, so callers can keep treating the date as a plain string.
+export function DatePickerField({ value, onChange, placeholder = 'Select date', style }: DatePickerFieldProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [draftDate, setDraftDate] = useState(() => parseDateInputValue(value));
+
+  function openPicker() {
+    setDraftDate(parseDateInputValue(value));
+    setIsOpen(true);
+  }
+
+  function handleAndroidChange(event: DateTimePickerEvent, selected?: Date) {
+    setIsOpen(false);
+    if (event.type === 'set' && selected) onChange(toDateInputValue(selected));
+  }
+
+  function handleIosChange(_event: DateTimePickerEvent, selected?: Date) {
+    if (selected) setDraftDate(selected);
+  }
+
+  function confirmIosSelection() {
+    onChange(toDateInputValue(draftDate));
+    setIsOpen(false);
+  }
+
+  return (
+    <View>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={value ? `Selected date ${value}` : placeholder}
+        style={[styles.input, styles.dateField, style]}
+        onPress={openPicker}
+      >
+        <Text style={value ? styles.dateFieldText : styles.dateFieldPlaceholder}>{value || placeholder}</Text>
+      </TouchableOpacity>
+      {isOpen && Platform.OS === 'android' ? (
+        <DateTimePicker value={draftDate} mode="date" display="default" onChange={handleAndroidChange} />
+      ) : null}
+      {Platform.OS === 'ios' ? (
+        <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setIsOpen(false)}>
+          <View style={styles.datePickerBackdrop}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsOpen(false)} />
+            <View style={styles.datePickerCard}>
+              <DateTimePicker value={draftDate} mode="date" display="spinner" onChange={handleIosChange} />
+              <TouchableOpacity style={styles.datePickerConfirmButton} onPress={confirmIosSelection}>
+                <Text style={styles.datePickerConfirmText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
+    </View>
+  );
 }
 
 export function Pill({ label, tone = 'neutral' }: { label: string; tone?: keyof typeof pillTones }) {
@@ -235,6 +314,24 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
+  dateField: { justifyContent: 'center' },
+  dateFieldText: { fontSize: 15, color: colors.text },
+  dateFieldPlaceholder: { fontSize: 15, color: '#999' },
+  datePickerBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.4)' },
+  datePickerCard: {
+    ...raisedSurface,
+    borderRadius: 14,
+    padding: 16,
+    backgroundColor: colors.background,
+  },
+  datePickerConfirmButton: {
+    marginTop: 8,
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+  },
+  datePickerConfirmText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, alignSelf: 'flex-start' },
   pillText: { fontSize: 12, fontWeight: '600', color: colors.text },
   pillTextOnColor: { color: '#fff' },

@@ -15,7 +15,7 @@ import { RootStackParamList } from '../../navigation/RootNavigator';
 import { getEntry } from '../../api/entries';
 import { useEntryList, useGateOutEntry } from '../../queries/useEntryQueries';
 import { PassState, PassType, VehicleEntryOut } from '../../types/entries';
-import { DetailRow, EmptyState, ErrorBanner, Input, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
+import { DatePickerField, DetailRow, EmptyState, ErrorBanner, Input, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
@@ -562,11 +562,11 @@ export default function EntryListScreen({ route, navigation }: Props) {
               <View style={styles.dateFilters}>
                 <View style={styles.dateField}>
                   <Text style={styles.filterLabel}>From</Text>
-                  <Input value={dateFrom} onChangeText={setDateFrom} placeholder="YYYY-MM-DD" autoCapitalize="none" />
+                  <DatePickerField value={dateFrom} onChange={setDateFrom} placeholder="Select date" />
                 </View>
                 <View style={styles.dateField}>
                   <Text style={styles.filterLabel}>To</Text>
-                  <Input value={dateTo} onChangeText={setDateTo} placeholder="YYYY-MM-DD" autoCapitalize="none" />
+                  <DatePickerField value={dateTo} onChange={setDateTo} placeholder="Select date" />
                 </View>
                 {hasFilters ? (
                   <TouchableOpacity style={styles.clearFiltersButton} onPress={clearFilters}>
