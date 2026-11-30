@@ -13,9 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../../navigation/RootNavigator';
 import { useEntryDetail } from '../../queries/useEntryQueries';
 import { usePutQualityResult } from '../../queries/useQualityQueries';
-import { ErrorBanner, LoadingView } from '../../components/ui';
+import { ErrorBanner, LoadingView, PlateBadge } from '../../components/ui';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text, TextInput } from '../../components/LocalizedText';
 
@@ -136,9 +135,7 @@ export default function QualityResultScreen({ route, navigation }: Props) {
         <View style={styles.header}>
           <View style={styles.headerCopy}>
             <Text style={styles.headerEyebrow}>Quality result</Text>
-            <View style={styles.plate}>
-              <Text style={styles.plateText}>{formatPlate(entry.vehicle_number)}</Text>
-            </View>
+            <PlateBadge value={entry.vehicle_number} size="md" style={styles.plateOverride} textStyle={styles.plateTextOverride} />
           </View>
           <TouchableOpacity
             accessibilityRole="button"
@@ -298,14 +295,8 @@ const styles = StyleSheet.create({
   },
   headerCopy: { gap: 7 },
   headerEyebrow: { color: '#c4cbd3', fontSize: 11, fontWeight: '600' },
-  plate: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#facc15',
-    borderRadius: 3,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  plateText: { color: '#111827', fontFamily: 'monospace', fontSize: 15, fontWeight: '800', letterSpacing: 1 },
+  plateOverride: { borderWidth: 0 },
+  plateTextOverride: { fontFamily: 'monospace', fontSize: 15, letterSpacing: 1 },
   closeButton: {
     width: 40,
     height: 60,

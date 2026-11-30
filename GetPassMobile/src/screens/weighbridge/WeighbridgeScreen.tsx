@@ -3,11 +3,10 @@ import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 're
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEntryList } from '../../queries/useEntryQueries';
-import { ErrorBanner, LoadingView } from '../../components/ui';
+import { DetailRow, ErrorBanner, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import type { VehicleEntryOut, WeighmentKind } from '../../types/entries';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 
@@ -146,33 +145,31 @@ export default function WeighbridgeScreen({ navigation }: Props) {
             <View style={styles.cardHeader}>
               <View style={styles.vehicleInfo}>
                 <Text style={styles.caption}>VEHICLE</Text>
-                <View style={styles.plate}>
-                  <Text style={styles.plateText}>{formatPlate(item.vehicle_number)}</Text>
-                </View>
+                <PlateBadge value={item.vehicle_number} style={styles.plateOverride} textStyle={styles.plateTextOverride} />
               </View>
-              <View style={styles.statusBadge}>
-                <View style={styles.statusDot} />
-                <Text style={styles.statusText}>{getStatusLabel(item)}</Text>
-              </View>
+              <StatusBadge
+                label={getStatusLabel(item)}
+                color="#80600f"
+                dotColor="#a77916"
+                backgroundColor="#f8f0da"
+                style={styles.statusBadgeOverride}
+                textStyle={styles.statusTextOverride}
+              />
             </View>
 
             <View style={styles.details}>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Weight</Text>
+              <DetailRow label="Weight" labelWidth="38%" labelStyle={styles.detailLabel} style={styles.detailRowOverride}>
                 <WeightLines entry={item} />
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Supplier</Text>
-                <Text style={styles.value}>{item.supplier_transporter_name || '-'}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Driver</Text>
-                <Text style={styles.value}>{item.driver_name || '-'}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Entry</Text>
-                <Text style={styles.value}>{formatEntryTime(item.entry_time)}</Text>
-              </View>
+              </DetailRow>
+              <DetailRow label="Supplier" labelWidth="38%" labelStyle={styles.detailLabel} style={styles.detailRowOverride} valueStyle={styles.value}>
+                {item.supplier_transporter_name || '-'}
+              </DetailRow>
+              <DetailRow label="Driver" labelWidth="38%" labelStyle={styles.detailLabel} style={styles.detailRowOverride} valueStyle={styles.value}>
+                {item.driver_name || '-'}
+              </DetailRow>
+              <DetailRow label="Entry" labelWidth="38%" labelStyle={styles.detailLabel} style={styles.detailRowOverride} valueStyle={styles.value}>
+                {formatEntryTime(item.entry_time)}
+              </DetailRow>
             </View>
 
             <TouchableOpacity
@@ -243,31 +240,13 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   vehicleInfo: { flex: 1 },
   caption: { color: '#536274', fontSize: 9, fontWeight: '700', letterSpacing: 0.8, marginBottom: 3 },
-  plate: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderColor: '#463700',
-    borderRadius: 3,
-    backgroundColor: '#f8cc24',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  plateText: { color: '#111827', fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: 12,
-    backgroundColor: '#f8f0da',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginTop: 2,
-  },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#a77916' },
-  statusText: { color: '#80600f', fontSize: 9, fontWeight: '700', letterSpacing: 0.25 },
+  plateOverride: { borderColor: '#463700', backgroundColor: '#f8cc24', paddingHorizontal: 7, paddingVertical: 2 },
+  plateTextOverride: { fontWeight: '700', letterSpacing: 0.5 },
+  statusBadgeOverride: { paddingVertical: 4, marginTop: 2 },
+  statusTextOverride: { fontSize: 9, letterSpacing: 0.25 },
   details: { marginTop: 11, gap: 7 },
-  detailRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  detailLabel: { width: '38%', color: '#24364b', fontSize: 11, paddingRight: 6 },
+  detailRowOverride: { gap: 0 },
+  detailLabel: { color: '#24364b', fontSize: 11, paddingRight: 6 },
   value: { flex: 1, color: '#1d2938', fontSize: 11, lineHeight: 16 },
   weightLines: { flex: 1 },
   weightLine: { color: '#526171', fontSize: 10, lineHeight: 16 },

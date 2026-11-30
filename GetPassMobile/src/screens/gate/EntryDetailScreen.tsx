@@ -8,12 +8,11 @@ import { useCancelEntry, useEntryDetail, useGateOutEntry } from '../../queries/u
 import { useStartGrn } from '../../queries/useGrnQueries';
 import { useSendToQuality } from '../../queries/useQualityQueries';
 import { useAuth } from '../../auth/AuthContext';
-import { ErrorBanner, FieldLabel, Input, LoadingView } from '../../components/ui';
+import { DetailRow, ErrorBanner, FieldLabel, Input, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
 import { Text } from '../../components/LocalizedText';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import type { AuditOut, PassDetailOut, PassState, PhotoOut, WeighmentOut } from '../../types/entries';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EntryDetail'>;
@@ -113,48 +112,25 @@ function getPassStatus(entry: PassDetailOut): { label: string; tone: Tone } {
   }
 }
 
+const PASS_TONE_COLORS: Record<Tone, { background: string; dot: string; text: string }> = {
+  good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+  neutral: { background: '#eef1f5', dot: '#64748b', text: '#475569' },
+};
+
 function PassStatusBadge({ entry }: { entry: PassDetailOut }) {
   const status = getPassStatus(entry);
+  const tone = PASS_TONE_COLORS[status.tone];
   return (
-    <View
-      style={[
-        styles.statusBadge,
-        status.tone === 'good'
-          ? styles.statusGood
-          : status.tone === 'crit'
-            ? styles.statusCrit
-            : status.tone === 'neutral'
-              ? styles.statusNeutral
-              : styles.statusWarn,
-      ]}
-    >
-      <View
-        style={[
-          styles.statusDot,
-          status.tone === 'good'
-            ? styles.statusDotGood
-            : status.tone === 'crit'
-              ? styles.statusDotCrit
-              : status.tone === 'neutral'
-                ? styles.statusDotNeutral
-                : styles.statusDotWarn,
-        ]}
-      />
-      <Text
-        style={[
-          styles.statusText,
-          status.tone === 'good'
-            ? styles.statusTextGood
-            : status.tone === 'crit'
-              ? styles.statusTextCrit
-              : status.tone === 'neutral'
-                ? styles.statusTextNeutral
-                : styles.statusTextWarn,
-        ]}
-      >
-        {status.label}
-      </Text>
-    </View>
+    <StatusBadge
+      label={status.label}
+      color={tone.text}
+      dotColor={tone.dot}
+      backgroundColor={tone.background}
+      style={styles.statusBadgeOverride}
+      textStyle={styles.statusTextOverride}
+    />
   );
 }
 
@@ -197,15 +173,6 @@ function PassJourney({ entry }: { entry: PassDetailOut }) {
           </View>
         );
       })}
-    </View>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value?: string | number | null }) {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value === null || value === undefined || value === '' ? '—' : String(value)}</Text>
     </View>
   );
 }
@@ -591,9 +558,7 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
     <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
     <ScrollView style={styles.flexOne} contentContainerStyle={styles.content}>
       <View style={styles.passHeader}>
-        <View style={styles.plate}>
-          <Text style={styles.plateText}>{formatPlate(entry.vehicle_number)}</Text>
-        </View>
+        <PlateBadge value={entry.vehicle_number} size="md" />
         <PassStatusBadge entry={entry} />
       </View>
 
@@ -659,9 +624,9 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Weights</Text>
-        <DetailRow label="Loaded (gross)" value={entry.current_gross_kg != null ? `${entry.current_gross_kg.toLocaleString('en-IN')} kg` : 'Pending'} />
-        <DetailRow label="Empty (tare)" value={entry.current_tare_kg != null ? `${entry.current_tare_kg.toLocaleString('en-IN')} kg` : 'Pending'} />
-        <DetailRow label="Net material" value={entry.net_kg != null ? `${entry.net_kg.toLocaleString('en-IN')} kg` : 'Pending'} />
+        <DetailRow label="Loaded (gross)" align="split">{entry.current_gross_kg != null ? `${entry.current_gross_kg.toLocaleString('en-IN')} kg` : 'Pending'}</DetailRow>
+        <DetailRow label="Empty (tare)" align="split">{entry.current_tare_kg != null ? `${entry.current_tare_kg.toLocaleString('en-IN')} kg` : 'Pending'}</DetailRow>
+        <DetailRow label="Net material" align="split">{entry.net_kg != null ? `${entry.net_kg.toLocaleString('en-IN')} kg` : 'Pending'}</DetailRow>
         <WeighmentHistory weighments={entry.weighments ?? []} />
       </View>
 
@@ -669,7 +634,7 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Challan lines</Text>
           {entry.challan_lines.map(line => (
-            <DetailRow key={line.id} label={line.material} value={`${line.quantity} ${line.uom}`} />
+            <DetailRow key={line.id} label={line.material} align="split">{`${line.quantity} ${line.uom}`}</DetailRow>
           ))}
         </View>
       ) : null}
@@ -681,17 +646,17 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
           <DocumentFact label="GRN" value={formatStatus(entry.grn?.status)} />
           {entry.quality ? (
             <>
-              <DetailRow label="Inspected by" value={entry.quality.inspected_by_name} />
-              <DetailRow label="Inspected at" value={formatDateTime(entry.quality.inspected_at)} />
-              <DetailRow label="Quality remarks" value={entry.quality.remarks} />
+              <DetailRow label="Inspected by" align="split">{entry.quality.inspected_by_name}</DetailRow>
+              <DetailRow label="Inspected at" align="split">{formatDateTime(entry.quality.inspected_at)}</DetailRow>
+              <DetailRow label="Quality remarks" align="split">{entry.quality.remarks}</DetailRow>
             </>
           ) : null}
           {entry.grn ? (
             <>
-              <DetailRow label="ERP status" value={entry.grn.erp_status} />
-              <DetailRow label="ERP GRN number" value={entry.grn.erp_grn_number} />
-              <DetailRow label="Return pass number" value={entry.grn.return_pass_number} />
-              <DetailRow label="Total rejected" value={entry.grn.total_rejected_qty} />
+              <DetailRow label="ERP status" align="split">{entry.grn.erp_status}</DetailRow>
+              <DetailRow label="ERP GRN number" align="split">{entry.grn.erp_grn_number}</DetailRow>
+              <DetailRow label="Return pass number" align="split">{entry.grn.return_pass_number}</DetailRow>
+              <DetailRow label="Total rejected" align="split">{entry.grn.total_rejected_qty}</DetailRow>
             </>
           ) : null}
         </View>
@@ -713,30 +678,16 @@ const styles = StyleSheet.create({
   flexOne: { flex: 1 },
   content: { paddingHorizontal: 4, paddingTop: 16, paddingBottom: 24 },
   passHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  plate: {
-    backgroundColor: '#facc15',
-    borderColor: '#17202b',
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  plateText: { color: '#111827', fontSize: 14, fontWeight: '800', letterSpacing: 0.8 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
   statusGood: { backgroundColor: '#e8f5ed' },
   statusWarn: { backgroundColor: '#f8f0da' },
   statusCrit: { backgroundColor: '#fdeaea' },
   statusNeutral: { backgroundColor: '#eef1f5' },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusDotGood: { backgroundColor: '#2f855a' },
-  statusDotWarn: { backgroundColor: '#a77916' },
-  statusDotCrit: { backgroundColor: '#c0392b' },
-  statusDotNeutral: { backgroundColor: '#64748b' },
-  statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
   statusTextGood: { color: '#276749' },
   statusTextWarn: { color: '#80600f' },
   statusTextCrit: { color: '#a83227' },
   statusTextNeutral: { color: '#475569' },
+  statusBadgeOverride: { paddingHorizontal: 9 },
+  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
   journeyCard: { ...raisedSurface, borderRadius: 14, padding: 14, marginBottom: 14 },
   stepRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepCircle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
@@ -799,7 +750,4 @@ const styles = StyleSheet.create({
   auditAction: { color: '#15263a', fontSize: 12, fontWeight: '700' },
   auditChange: { color: '#34445a', fontSize: 10, lineHeight: 16, marginTop: 4, fontFamily: 'monospace' },
   auditMeta: { color: '#526171', fontSize: 10, marginTop: 4 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5, gap: 10 },
-  detailLabel: { color: '#526171', fontSize: 12, flex: 1 },
-  detailValue: { color: '#15263a', fontSize: 12, fontWeight: '600', flex: 1, textAlign: 'right' },
 });

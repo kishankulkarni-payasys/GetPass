@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, TextStyle, TouchableOpacity, View, ViewStyle } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MainTabScreenProps } from '../../navigation/TabNavigator';
 import { useGrnWorkList, useRetryGrnPost, useStartGrn } from '../../queries/useGrnQueries';
 import { useSendToQuality } from '../../queries/useQualityQueries';
 import { GrnWorkGroup, GrnWorkItem } from '../../types/grn';
-import { EmptyState, ErrorBanner, LoadingView } from '../../components/ui';
+import { EmptyState, ErrorBanner, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 
@@ -42,27 +41,11 @@ const GROUPS: Array<{ id: GroupId; title: string; hint: string }> = [
   },
 ];
 
-const STATUS_TONE_STYLES: Record<BadgeTone, { container: ViewStyle; dot: ViewStyle; text: TextStyle }> = {
-  good: {
-    container: { backgroundColor: '#e8f5ed' },
-    dot: { backgroundColor: '#2f855a' },
-    text: { color: '#276749' },
-  },
-  warn: {
-    container: { backgroundColor: '#f8f0da' },
-    dot: { backgroundColor: '#a77916' },
-    text: { color: '#80600f' },
-  },
-  crit: {
-    container: { backgroundColor: '#fdeaea' },
-    dot: { backgroundColor: '#c0392b' },
-    text: { color: '#a83227' },
-  },
-  info: {
-    container: { backgroundColor: '#e9f1fb' },
-    dot: { backgroundColor: '#2d6cdf' },
-    text: { color: '#2457a6' },
-  },
+const STATUS_TONE_COLORS: Record<BadgeTone, { background: string; dot: string; text: string }> = {
+  good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+  info: { background: '#e9f1fb', dot: '#2d6cdf', text: '#2457a6' },
 };
 
 function formatDuration(minutes?: number | null): string {
@@ -123,13 +106,14 @@ function WorkCard({
   return (
     <View style={styles.workCard}>
       <View style={styles.workHeader}>
-        <View style={styles.plate}>
-          <Text style={styles.plateText}>{formatPlate(item.vehicle_number)}</Text>
-        </View>
-        <View style={[styles.statusBadge, STATUS_TONE_STYLES[status.tone].container]}>
-          <View style={[styles.statusDot, STATUS_TONE_STYLES[status.tone].dot]} />
-          <Text style={[styles.statusText, STATUS_TONE_STYLES[status.tone].text]}>{status.label}</Text>
-        </View>
+        <PlateBadge value={item.vehicle_number} />
+        <StatusBadge
+          label={status.label}
+          color={STATUS_TONE_COLORS[status.tone].text}
+          dotColor={STATUS_TONE_COLORS[status.tone].dot}
+          backgroundColor={STATUS_TONE_COLORS[status.tone].background}
+          textStyle={styles.statusTextOverride}
+        />
         {item.minutes_in_state != null ? (
           <Text style={styles.waiting}>Waiting <Text style={styles.mono}>{formatDuration(item.minutes_in_state)}</Text></Text>
         ) : null}
@@ -315,18 +299,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   workHeader: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
-  plate: {
-    backgroundColor: '#facc15',
-    borderColor: '#17202b',
-    borderWidth: 1,
-    borderRadius: 3,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  plateText: { color: '#111827', fontSize: 12, fontWeight: '800', letterSpacing: 0.7 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.2 },
+  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.2 },
   waiting: { color: '#17202b', fontSize: 11 },
   mono: { color: '#17202b', fontFamily: 'monospace' },
   supplier: { color: '#17202b', fontSize: 14, fontWeight: '600', marginTop: 10, marginBottom: 8 },

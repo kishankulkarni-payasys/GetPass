@@ -13,9 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MainTabScreenProps } from '../navigation/TabNavigator';
 import { useDashboardSummary } from '../queries/useDashboardQueries';
 import { DashboardRow, Tone } from '../types/dashboard';
-import { EmptyState, ErrorBanner, Input, LoadingView } from '../components/ui';
+import { EmptyState, ErrorBanner, Input, LoadingView, PlateBadge, StatusBadge } from '../components/ui';
 import { extractErrorMessage } from '../utils/apiError';
-import { formatPlate } from '../utils/formatPlate';
 import { background, insetSurfaceStyle, raisedSurface } from '../theme/neumorphism';
 import { Text } from '../components/LocalizedText';
 
@@ -150,14 +149,17 @@ function KpiTile({
   );
 }
 
-function StatusBadge({ row }: { row: DashboardRow }) {
+function RowStatusBadge({ row }: { row: DashboardRow }) {
   const label = (row.display_state || row.pass_state).replace(/_/g, ' ').toUpperCase();
   const tone = TONE_STYLES[row.tone];
   return (
-    <View style={[styles.statusBadge, { backgroundColor: tone.backgroundColor }]}>
-      <View style={[styles.statusDot, { backgroundColor: tone.color }]} />
-      <Text style={[styles.statusText, { color: tone.color }]}>{label}</Text>
-    </View>
+    <StatusBadge
+      label={label}
+      color={tone.color}
+      backgroundColor={tone.backgroundColor}
+      style={styles.statusBadgeOverride}
+      textStyle={styles.statusTextOverride}
+    />
   );
 }
 
@@ -175,10 +177,8 @@ function BoardCard({
   return (
     <View style={[styles.boardCard, qualityAlert && styles.boardCardAlert]}>
       <View style={styles.boardHeader}>
-        <View style={styles.plate}>
-          <Text style={styles.plateText}>{formatPlate(row.vehicle_number)}</Text>
-        </View>
-        <StatusBadge row={row} />
+        <PlateBadge value={row.vehicle_number} />
+        <RowStatusBadge row={row} />
       </View>
       {row.supplier ? <Text style={styles.supplier}>{row.supplier}</Text> : null}
       <View style={styles.boardDetails}>
@@ -376,19 +376,8 @@ const styles = StyleSheet.create({
   },
   boardCardAlert: { backgroundColor: '#fff5f5', borderColor: '#f1caca' },
   boardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  plate: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#facc15',
-    borderColor: '#17202b',
-    borderWidth: 1,
-    borderRadius: 3,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  plateText: { color: '#111827', fontSize: 12, fontWeight: '800', letterSpacing: 0.7 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
+  statusBadgeOverride: { paddingHorizontal: 9 },
+  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
   supplier: { color: '#526171', fontSize: 11, marginTop: 4 },
   boardDetails: { gap: 8, marginTop: 12, marginBottom: 12 },
   detailRow: { flexDirection: 'row', alignItems: 'center' },

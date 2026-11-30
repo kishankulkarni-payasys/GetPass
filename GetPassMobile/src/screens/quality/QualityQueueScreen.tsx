@@ -3,11 +3,10 @@ import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 're
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQualityQueue } from '../../queries/useQualityQueries';
-import { ErrorBanner, LoadingView } from '../../components/ui';
+import { DetailRow, ErrorBanner, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import type { QualityQueueItem } from '../../types/quality';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 
@@ -26,14 +25,11 @@ function oldestFirst(a: QualityQueueItem, b: QualityQueueItem): number {
   return (b.minutes_in_state ?? 0) - (a.minutes_in_state ?? 0);
 }
 
-function QualityDetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <View style={styles.detailValue}>{children}</View>
-    </View>
-  );
-}
+const BADGE_TONE_COLORS: Record<'good' | 'warn' | 'crit', { background: string; dot: string; text: string }> = {
+  good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+};
 
 function QualityCard({
   item,
@@ -62,45 +58,29 @@ function QualityCard({
       <View style={styles.cardHeader}>
         <View style={styles.cardHeading}>
           <Text style={styles.supplier}>{item.supplier || 'INWARD MATERIAL'}</Text>
-          <View style={styles.plate}>
-            <Text style={styles.plateText}>{formatPlate(item.vehicle_number)}</Text>
-          </View>
+          <PlateBadge value={item.vehicle_number} />
         </View>
-        <View
-          style={[
-            styles.statusBadge,
-            badgeTone === 'crit' ? styles.statusCrit : badgeTone === 'good' ? styles.statusGood : styles.statusWarn,
-          ]}
-        >
-          <View
-            style={[
-              styles.statusDot,
-              badgeTone === 'crit' ? styles.statusDotCrit : badgeTone === 'good' ? styles.statusDotGood : styles.statusDotWarn,
-            ]}
-          />
-          <Text
-            style={[
-              styles.statusText,
-              badgeTone === 'crit' ? styles.statusTextCrit : badgeTone === 'good' ? styles.statusTextGood : styles.statusTextWarn,
-            ]}
-          >
-            {badgeLabel}
-          </Text>
-        </View>
+        <StatusBadge
+          label={badgeLabel}
+          color={BADGE_TONE_COLORS[badgeTone].text}
+          dotColor={BADGE_TONE_COLORS[badgeTone].dot}
+          backgroundColor={BADGE_TONE_COLORS[badgeTone].background}
+          textStyle={styles.statusTextOverride}
+        />
       </View>
 
       <View style={styles.details}>
-        <QualityDetailRow label="PO"><Text style={styles.value}>{item.po_number || '-'}</Text></QualityDetailRow>
-        <QualityDetailRow label="Challan"><Text style={styles.value}>{item.challan_number || '-'}</Text></QualityDetailRow>
-        <QualityDetailRow label="Challan lines"><Text style={styles.value}>{challanLines}</Text></QualityDetailRow>
+        <DetailRow label="PO" labelWidth="34%" labelStyle={styles.detailLabel}><Text style={styles.value}>{item.po_number || '-'}</Text></DetailRow>
+        <DetailRow label="Challan" labelWidth="34%" labelStyle={styles.detailLabel}><Text style={styles.value}>{item.challan_number || '-'}</Text></DetailRow>
+        <DetailRow label="Challan lines" labelWidth="34%" labelStyle={styles.detailLabel}><Text style={styles.value}>{challanLines}</Text></DetailRow>
         {correction ? (
-          <QualityDetailRow label="Result"><Text style={styles.value}>{badgeLabel}</Text></QualityDetailRow>
+          <DetailRow label="Result" labelWidth="34%" labelStyle={styles.detailLabel}><Text style={styles.value}>{badgeLabel}</Text></DetailRow>
         ) : (
-          <QualityDetailRow label="Waiting">
+          <DetailRow label="Waiting" labelWidth="34%" labelStyle={styles.detailLabel}>
             <Text style={[styles.value, styles.waitingTime, item.over_sla && styles.waitingTimeOverSla]}>
               {formatWaitingTime(item.minutes_in_state)}
             </Text>
-          </QualityDetailRow>
+          </DetailRow>
         )}
       </View>
 
@@ -202,32 +182,9 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: 4,
   },
-  plate: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#facc15',
-    borderColor: '#17202b',
-    borderWidth: 1,
-    borderRadius: 3,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  plateText: { color: '#111827', fontSize: 12, fontWeight: '800', letterSpacing: 0.7 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
-  statusCrit: { backgroundColor: '#fdeaea' },
-  statusWarn: { backgroundColor: '#f8f0da' },
-  statusGood: { backgroundColor: '#e8f5ed' },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusDotCrit: { backgroundColor: '#c0392b' },
-  statusDotWarn: { backgroundColor: '#a77916' },
-  statusDotGood: { backgroundColor: '#2f855a' },
-  statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
-  statusTextCrit: { color: '#a83227' },
-  statusTextWarn: { color: '#80600f' },
-  statusTextGood: { color: '#276749' },
+  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
   details: { gap: 8, marginTop: 12, marginBottom: 12 },
-  detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  detailLabel: { color: '#24364b', fontSize: 11, width: '34%' },
-  detailValue: { flex: 1, minWidth: 0 },
+  detailLabel: { color: '#24364b', fontSize: 11 },
   value: { color: '#17202b', fontSize: 11, lineHeight: 16 },
   waitingTime: { fontFamily: 'monospace' },
   waitingTimeOverSla: { color: '#c0392b', fontWeight: '700' },

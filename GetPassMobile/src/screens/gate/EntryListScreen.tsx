@@ -6,10 +6,8 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  TextStyle,
   TouchableOpacity,
   View,
-  ViewStyle,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,9 +15,8 @@ import { RootStackParamList } from '../../navigation/RootNavigator';
 import { getEntry } from '../../api/entries';
 import { useEntryList, useGateOutEntry } from '../../queries/useEntryQueries';
 import { PassState, PassType, VehicleEntryOut } from '../../types/entries';
-import { EmptyState, ErrorBanner, Input, LoadingView } from '../../components/ui';
+import { DetailRow, EmptyState, ErrorBanner, Input, LoadingView, PlateBadge, StatusBadge } from '../../components/ui';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -29,28 +26,12 @@ type Tone = 'good' | 'warn' | 'crit' | 'info' | 'neutral';
 type ErpFilter = '' | 'posted' | 'pending' | 'failed' | 'not_required';
 type FilterOption<T extends string> = { value: T; label: string };
 
-const STATUS_TONE_STYLES: Record<Tone, ViewStyle> = {
-  good: { backgroundColor: '#e8f5ed' },
-  warn: { backgroundColor: '#f8f0da' },
-  crit: { backgroundColor: '#fdeaea' },
-  info: { backgroundColor: '#e9f1fb' },
-  neutral: { backgroundColor: background },
-};
-
-const STATUS_DOT_TONE_STYLES: Record<Tone, ViewStyle> = {
-  good: { backgroundColor: '#2f855a' },
-  warn: { backgroundColor: '#a77916' },
-  crit: { backgroundColor: '#c0392b' },
-  info: { backgroundColor: '#2d6cdf' },
-  neutral: { backgroundColor: '#64748b' },
-};
-
-const STATUS_TEXT_TONE_STYLES: Record<Tone, TextStyle> = {
-  good: { color: '#276749' },
-  warn: { color: '#80600f' },
-  crit: { color: '#a83227' },
-  info: { color: '#2457a6' },
-  neutral: { color: '#475569' },
+const TONE_COLORS: Record<Tone, { background: string; dot: string; text: string }> = {
+  good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+  info: { background: '#e9f1fb', dot: '#2d6cdf', text: '#2457a6' },
+  neutral: { background, dot: '#64748b', text: '#475569' },
 };
 
 const OPEN_STATES = new Set<PassState>([
@@ -238,15 +219,6 @@ function oldestFirst(a: VehicleEntryOut, b: VehicleEntryOut): number {
   return new Date(a.entry_time).getTime() - new Date(b.entry_time).getTime();
 }
 
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <View style={styles.detailValue}>{children}</View>
-    </View>
-  );
-}
-
 function WeightDetails({ entry }: { entry: VehicleEntryOut }) {
   return (
     <View>
@@ -269,18 +241,20 @@ function EntryCard({ entry, onPress }: { entry: VehicleEntryOut; onPress: () => 
       <View style={styles.cardHeader}>
         <View style={styles.cardHeading}>
           <Text style={styles.caption}>{entry.pass_type === 'inward' ? 'INWARD MATERIAL' : 'GENERAL PASS'}</Text>
-          <View style={styles.plate}>
-            <Text style={styles.plateText}>{formatPlate(entry.vehicle_number)}</Text>
-          </View>
+          <PlateBadge value={entry.vehicle_number} />
         </View>
-        <View style={[styles.statusBadge, STATUS_TONE_STYLES[status.tone]]}>
-          <View style={[styles.statusDot, STATUS_DOT_TONE_STYLES[status.tone]]} />
-          <Text style={[styles.statusText, STATUS_TEXT_TONE_STYLES[status.tone]]}>{status.label}</Text>
-        </View>
+        <StatusBadge
+          label={status.label}
+          color={TONE_COLORS[status.tone].text}
+          dotColor={TONE_COLORS[status.tone].dot}
+          backgroundColor={TONE_COLORS[status.tone].background}
+          style={styles.statusBadgeOverride}
+          textStyle={styles.statusTextOverride}
+        />
       </View>
 
       <View style={styles.details}>
-        <DetailRow label="PO / Challan">
+        <DetailRow label="PO / Challan" labelWidth="36%" labelStyle={styles.detailLabel}>
           {entry.po_number || entry.challan_number ? (
             <View>
               {entry.po_number ? <Text style={styles.mono}>PO {entry.po_number}</Text> : null}
@@ -290,11 +264,11 @@ function EntryCard({ entry, onPress }: { entry: VehicleEntryOut; onPress: () => 
             <Text style={styles.mono}>{entry.reference_doc_number || '-'}</Text>
           )}
         </DetailRow>
-        <DetailRow label="Driver"><Text style={styles.valueText}>{entry.driver_name || '-'}</Text></DetailRow>
-        <DetailRow label="Material"><Text style={styles.valueText}>{material}</Text></DetailRow>
-        <DetailRow label="Weight (kg)"><WeightDetails entry={entry} /></DetailRow>
-        <DetailRow label="Entry"><Text style={styles.valueText}>{formatDateTime(entry.entry_time)}</Text></DetailRow>
-        <DetailRow label="Time on site"><Text style={[styles.valueText, styles.mono]}>{formatDwell(entry)}</Text></DetailRow>
+        <DetailRow label="Driver" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.valueText}>{entry.driver_name || '-'}</Text></DetailRow>
+        <DetailRow label="Material" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.valueText}>{material}</Text></DetailRow>
+        <DetailRow label="Weight (kg)" labelWidth="36%" labelStyle={styles.detailLabel}><WeightDetails entry={entry} /></DetailRow>
+        <DetailRow label="Entry" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.valueText}>{formatDateTime(entry.entry_time)}</Text></DetailRow>
+        <DetailRow label="Time on site" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={[styles.valueText, styles.mono]}>{formatDwell(entry)}</Text></DetailRow>
       </View>
 
       <TouchableOpacity accessibilityRole="button" style={styles.openButton} onPress={onPress}>
@@ -326,30 +300,32 @@ function GateOutCard({
       <View style={styles.cardHeader}>
         <View style={styles.cardHeading}>
           <Text style={styles.caption}>{isInward ? 'INWARD MATERIAL' : 'GENERAL PASS'}</Text>
-          <View style={styles.plate}>
-            <Text style={styles.plateText}>{formatPlate(entry.vehicle_number)}</Text>
-          </View>
+          <PlateBadge value={entry.vehicle_number} />
           {entry.supplier_transporter_name ? (
             <Text style={styles.gateOutSupplier}>{entry.supplier_transporter_name}</Text>
           ) : null}
         </View>
-        <View style={[styles.statusBadge, STATUS_TONE_STYLES[status.tone]]}>
-          <View style={[styles.statusDot, STATUS_DOT_TONE_STYLES[status.tone]]} />
-          <Text style={[styles.statusText, STATUS_TEXT_TONE_STYLES[status.tone]]}>{status.label}</Text>
-        </View>
+        <StatusBadge
+          label={status.label}
+          color={TONE_COLORS[status.tone].text}
+          dotColor={TONE_COLORS[status.tone].dot}
+          backgroundColor={TONE_COLORS[status.tone].background}
+          style={styles.statusBadgeOverride}
+          textStyle={styles.statusTextOverride}
+        />
       </View>
 
       <View style={styles.details}>
         {isInward ? (
           <>
-            <DetailRow label="PO"><Text style={styles.mono}>{entry.po_number || '-'}</Text></DetailRow>
-            <DetailRow label="Challan"><Text style={styles.mono}>{entry.challan_number || '-'}</Text></DetailRow>
+            <DetailRow label="PO" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.mono}>{entry.po_number || '-'}</Text></DetailRow>
+            <DetailRow label="Challan" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.mono}>{entry.challan_number || '-'}</Text></DetailRow>
           </>
         ) : null}
-        <DetailRow label="Driver"><Text style={styles.valueText}>{entry.driver_name || '-'}</Text></DetailRow>
-        <DetailRow label="Entry"><Text style={styles.valueText}>{formatDateTime(entry.entry_time)}</Text></DetailRow>
-        <DetailRow label="Time on site"><Text style={[styles.valueText, styles.mono]}>{formatDwell(entry)}</Text></DetailRow>
-        <DetailRow label="Weight (kg)"><WeightDetails entry={entry} /></DetailRow>
+        <DetailRow label="Driver" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.valueText}>{entry.driver_name || '-'}</Text></DetailRow>
+        <DetailRow label="Entry" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={styles.valueText}>{formatDateTime(entry.entry_time)}</Text></DetailRow>
+        <DetailRow label="Time on site" labelWidth="36%" labelStyle={styles.detailLabel}><Text style={[styles.valueText, styles.mono]}>{formatDwell(entry)}</Text></DetailRow>
+        <DetailRow label="Weight (kg)" labelWidth="36%" labelStyle={styles.detailLabel}><WeightDetails entry={entry} /></DetailRow>
       </View>
 
       {canLetOut ? (
@@ -712,23 +688,10 @@ const styles = StyleSheet.create({
   cardHeading: { flex: 1, minWidth: 0 },
   caption: { color: '#34445a', fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 5 },
   gateOutSupplier: { color: '#526171', fontSize: 11, marginTop: 4 },
-  plate: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#facc15',
-    borderColor: '#17202b',
-    borderWidth: 1,
-    borderRadius: 3,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  plateText: { color: '#111827', fontSize: 12, fontWeight: '800', letterSpacing: 0.7 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
-  statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  statusBadgeOverride: { paddingHorizontal: 9 },
+  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
   details: { gap: 8, marginTop: 12, marginBottom: 12 },
-  detailRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  detailLabel: { color: '#334155', fontSize: 12, width: '36%' },
-  detailValue: { flex: 1, minWidth: 0 },
+  detailLabel: { color: '#334155' },
   valueText: { color: '#17202b', fontSize: 12 },
   mono: { color: '#17202b', fontFamily: 'monospace', fontSize: 12 },
   weightLine: { color: '#526171', fontSize: 11, lineHeight: 16 },

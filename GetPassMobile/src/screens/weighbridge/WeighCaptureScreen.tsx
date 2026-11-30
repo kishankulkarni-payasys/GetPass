@@ -20,9 +20,8 @@ import { getToken } from '../../auth/tokenStorage';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import type { PassDetailOut, PhotoOut, WeighmentKind, WeighmentOut, WeightUnit } from '../../types/entries';
 import type { PhotoUploadAsset } from '../../api/entries';
-import { ErrorBanner, FieldLabel, Input } from '../../components/ui';
+import { ErrorBanner, FieldLabel, Input, PlateBadge, StatusBadge } from '../../components/ui';
 import { extractErrorMessage } from '../../utils/apiError';
-import { formatPlate } from '../../utils/formatPlate';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 
@@ -252,13 +251,14 @@ function PhotoHeader({
   return (
     <View style={styles.header}>
       <View style={styles.headerInfo}>
-        <View style={styles.plate}>
-          <Text style={styles.plateText}>{formatPlate(vehicleNumber)}</Text>
-        </View>
-        <View style={styles.statusBadge}>
-          <View style={styles.statusDot} />
-          <Text style={styles.statusText}>{status}</Text>
-        </View>
+        <PlateBadge value={vehicleNumber} style={styles.plateOverride} textStyle={styles.plateTextOverride} />
+        <StatusBadge
+          label={status}
+          color="#80600f"
+          dotColor="#a77916"
+          backgroundColor="#fbf4e3"
+          textStyle={styles.statusTextOverride}
+        />
       </View>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close weighment" style={styles.closeButton} onPress={onClose}>
         <Text style={styles.closeText}>×</Text>
@@ -577,11 +577,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: background },
   header: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#0e1722', paddingHorizontal: 10, paddingVertical: 8 },
   headerInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  plate: { backgroundColor: '#facc15', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
-  plateText: { color: '#151515', fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fbf4e3', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#a77916' },
-  statusText: { color: '#80600f', fontSize: 9, fontWeight: '700' },
+  plateOverride: { borderWidth: 0, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
+  plateTextOverride: { color: '#151515', fontSize: 13, letterSpacing: 0.8 },
+  statusTextOverride: { fontSize: 9 },
   closeButton: { width: 42, height: 42, borderRadius: 7, borderWidth: 2, borderColor: '#45505d', alignItems: 'center', justifyContent: 'center' },
   closeText: { color: '#fff', fontSize: 28, lineHeight: 31, fontWeight: '300' },
   scrollView: { flex: 1 },

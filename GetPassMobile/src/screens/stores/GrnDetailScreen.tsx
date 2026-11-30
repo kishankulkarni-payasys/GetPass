@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEntryDetail } from '../../queries/useEntryQueries';
 import { useApproveGrn, useEditGrnLines, useGrnDetail, useRetryGrnPost } from '../../queries/useGrnQueries';
 import { useAuth } from '../../auth/AuthContext';
-import { ErrorBanner, FieldLabel, Input, LoadingView } from '../../components/ui';
+import { ErrorBanner, FieldLabel, Input, LoadingView, StatusBadge } from '../../components/ui';
 import type { RootStackParamList } from '../../navigation/RootNavigator';
 import type { GrnLineOut } from '../../types/grn';
 import { extractErrorMessage } from '../../utils/apiError';
@@ -311,12 +311,14 @@ export default function GrnDetailScreen({ route, navigation }: Props) {
             </View>
           </View>
           <View style={styles.statusRow}>
-            <View style={[styles.statusBadge, grn.status === 'draft' ? styles.statusDraft : styles.statusApproved]}>
-              <View style={styles.statusDot} />
-              <Text style={[styles.statusText, grn.status === 'draft' ? styles.statusDraftText : styles.statusApprovedText]}>
-                {grn.status === 'draft' ? 'GRN DRAFT' : 'GRN APPROVED'}
-              </Text>
-            </View>
+            <StatusBadge
+              label={grn.status === 'draft' ? 'GRN DRAFT' : 'GRN APPROVED'}
+              color={grn.status === 'draft' ? '#18734a' : '#1e5d91'}
+              dotColor="#18734a"
+              backgroundColor={grn.status === 'draft' ? '#e5f4ec' : '#e8f1fa'}
+              style={styles.statusBadgeOverride}
+              textStyle={styles.statusTextOverride}
+            />
             {grn.erp_status ? (
               <View style={[styles.erpBadge, grn.erp_status === 'failed' || grn.erp_status === 'pending' ? styles.erpError : styles.erpNeutral]}>
                 <Text style={styles.erpBadgeText}>ERP {grn.erp_status.toUpperCase().replace(/_/g, ' ')}</Text>
@@ -421,13 +423,8 @@ const styles = StyleSheet.create({
   plateChip: { backgroundColor: '#facc15', borderColor: '#17202b', borderWidth: 1, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3 },
   plateText: { color: '#111827', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   statusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
-  statusDraft: { backgroundColor: '#e5f4ec' },
-  statusApproved: { backgroundColor: '#e8f1fa' },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#18734a' },
-  statusText: { fontSize: 9, fontWeight: '800' },
-  statusDraftText: { color: '#18734a' },
-  statusApprovedText: { color: '#1e5d91' },
+  statusBadgeOverride: { paddingHorizontal: 9 },
+  statusTextOverride: { fontSize: 9, fontWeight: '800' },
   erpBadge: { borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
   erpError: { backgroundColor: '#fdeaea' },
   erpNeutral: { backgroundColor: '#eef1f5' },
