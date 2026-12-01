@@ -34,7 +34,8 @@ class VehicleEntry(Base):
     id = Column(Integer, primary_key=True, index=True)
     vehicle_number = Column(String(20), nullable=False, index=True)
     # Set from the authenticated WeighbridgeMachine, not trusted client text; see pass_creation.py.
-    project_id = Column(String(50), nullable=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=True, index=True)
+    # Snapshot of the project's name at entry time; kept even if the project is later renamed.
     project_name = Column(String(100), nullable=True)
     subproject_name = Column(String(100), nullable=True)
     driver_name = Column(String(100), nullable=False)
@@ -259,6 +260,26 @@ class DocScanResult(Base):
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
+PROJECT_STATUS_ACTIVE = "active"
+PROJECT_STATUS_INACTIVE = "inactive"
+
+
+class Project(Base):
+    """Master list of projects/sites. Any authenticated user can read it; only an admin sets it up."""
+
+    __tablename__ = "projects"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False, unique=True, index=True)
+    status = Column(
+        String(10),
+        nullable=False,
+        default=PROJECT_STATUS_ACTIVE,
+        server_default=text(f"'{PROJECT_STATUS_ACTIVE}'"),
+    )
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
 WEIGHBRIDGE_MACHINE_STATUS_ACTIVE = "active"
 WEIGHBRIDGE_MACHINE_STATUS_INACTIVE = "inactive"
 
@@ -275,7 +296,9 @@ class WeighbridgeMachine(Base):
     )
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(String(50), nullable=False, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False, index=True)
+    # Denormalized snapshot of projects.name, kept in sync by the projects/weighbridge-machines
+    # routers whenever project_id is set or the project is renamed; avoids a join on every read.
     project_name = Column(String(100), nullable=False)
     machine_id = Column(String(50), nullable=False)
     machine_name = Column(String(100), nullable=False)

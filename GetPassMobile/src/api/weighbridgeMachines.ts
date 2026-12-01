@@ -5,7 +5,7 @@ import {
   WeighbridgeMachineUpdate,
 } from '../types/weighbridgeMachines';
 
-export async function listWeighbridgeMachines(projectId?: string): Promise<WeighbridgeMachineOut[]> {
+export async function listWeighbridgeMachines(projectId?: number): Promise<WeighbridgeMachineOut[]> {
   const { data } = await apiClient.get<WeighbridgeMachineOut[]>('/weighbridge-machines', {
     params: projectId ? { project_id: projectId } : undefined,
   });

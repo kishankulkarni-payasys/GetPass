@@ -6,10 +6,18 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
 from app.database import get_db
-from app.models import WeighbridgeMachine
+from app.models import Project, WeighbridgeMachine
 from app.schemas import WeighbridgeMachineCreate, WeighbridgeMachineOut, WeighbridgeMachineUpdate
 
 DUPLICATE_DETAIL = "A machine with this project and machine ID, or this machine key, already exists"
+PROJECT_NOT_FOUND_DETAIL = "Project not found"
+
+
+def _get_project_or_404(db: Session, project_id: int) -> Project:
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail=PROJECT_NOT_FOUND_DETAIL)
+    return project
 
 router = APIRouter(
     prefix="/api/weighbridge-machines",
@@ -19,7 +27,7 @@ router = APIRouter(
 
 
 @router.get("", response_model=List[WeighbridgeMachineOut])
-def list_weighbridge_machines(project_id: Optional[str] = None, db: Session = Depends(get_db)):
+def list_weighbridge_machines(project_id: Optional[int] = None, db: Session = Depends(get_db)):
     """Every user can read this, filtered by project; setup itself is admin-only."""
     query = db.query(WeighbridgeMachine)
     if project_id:
@@ -29,7 +37,8 @@ def list_weighbridge_machines(project_id: Optional[str] = None, db: Session = De
 
 @router.post("", response_model=WeighbridgeMachineOut, status_code=201, dependencies=[Depends(require_admin)])
 def create_weighbridge_machine(payload: WeighbridgeMachineCreate, db: Session = Depends(get_db)):
-    machine = WeighbridgeMachine(**payload.model_dump())
+    project = _get_project_or_404(db, payload.project_id)
+    machine = WeighbridgeMachine(**payload.model_dump(), project_name=project.name)
     db.add(machine)
     try:
         db.commit()
@@ -45,7 +54,10 @@ def update_weighbridge_machine(machine_id: int, payload: WeighbridgeMachineUpdat
     machine = db.get(WeighbridgeMachine, machine_id)
     if not machine:
         raise HTTPException(status_code=404, detail="Weighbridge machine not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "project_id" in updates:
+        updates["project_name"] = _get_project_or_404(db, updates["project_id"]).name
+    for field, value in updates.items():
         setattr(machine, field, value)
     try:
         db.commit()

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useWeighbridgeMachineList } from '../../queries/useWeighbridgeMachineQueries';
-import { DetailRow, ErrorBanner, FieldLabel, Input, LoadingView, StatusBadge } from '../../components/ui';
+import { DetailRow, ErrorBanner, FieldLabel, LoadingView, StatusBadge } from '../../components/ui';
+import { ProjectSelect } from '../../components/ProjectSelect';
 import type { WeighbridgeMachineOut } from '../../types/weighbridgeMachines';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
@@ -32,14 +33,14 @@ function MachineCard({ machine }: { machine: WeighbridgeMachineOut }) {
 }
 
 export default function WeighbridgeMachinesScreen() {
-  const [projectFilter, setProjectFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState<number | null>(null);
   const {
     data: fetchedMachines,
     isLoading,
     isRefetching: isRefreshing,
     error,
     refetch,
-  } = useWeighbridgeMachineList(projectFilter.trim() || undefined);
+  } = useWeighbridgeMachineList(projectFilter ?? undefined);
   const errorMessage = error ? extractErrorMessage(error, 'Could not load weighbridge machines.') : null;
   const machines = fetchedMachines ?? [];
 
@@ -56,15 +57,8 @@ export default function WeighbridgeMachinesScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
-            <FieldLabel label="Filter by project ID" />
-            <Input
-              value={projectFilter}
-              onChangeText={setProjectFilter}
-              placeholder="Enter project ID"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.filterInput}
-            />
+            <FieldLabel label="Filter by project" />
+            <ProjectSelect value={projectFilter} onChange={setProjectFilter} allowClear style={styles.filterInput} />
           </View>
         }
         renderItem={({ item }) => <MachineCard machine={item} />}

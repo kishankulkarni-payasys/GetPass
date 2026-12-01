@@ -8,7 +8,7 @@ import {
 import { WeighbridgeMachineCreate, WeighbridgeMachineUpdate } from '../types/weighbridgeMachines';
 import { queryKeys } from '../api/queryKeys';
 
-export function useWeighbridgeMachineList(projectId?: string) {
+export function useWeighbridgeMachineList(projectId?: number) {
   return useQuery({
     queryKey: [...queryKeys.weighbridgeMachineList(), projectId ?? null],
     queryFn: () => listWeighbridgeMachines(projectId),

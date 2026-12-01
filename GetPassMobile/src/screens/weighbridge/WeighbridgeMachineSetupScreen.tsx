@@ -20,6 +20,7 @@ import {
   useWeighbridgeMachineList,
 } from '../../queries/useWeighbridgeMachineQueries';
 import { ErrorBanner, FieldLabel, Input, LoadingView } from '../../components/ui';
+import { ProjectSelect } from '../../components/ProjectSelect';
 import type { WeighbridgeMachineOut } from '../../types/weighbridgeMachines';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
@@ -29,8 +30,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 const MIN_FIELD_LENGTH = 1;
 
 interface MachineFormState {
-  projectId: string;
-  projectName: string;
+  projectId: number | null;
   machineId: string;
   machineName: string;
   machineKey: string;
@@ -38,8 +38,7 @@ interface MachineFormState {
 }
 
 const EMPTY_FORM: MachineFormState = {
-  projectId: '',
-  projectName: '',
+  projectId: null,
   machineId: '',
   machineName: '',
   machineKey: '',
@@ -47,7 +46,7 @@ const EMPTY_FORM: MachineFormState = {
 };
 
 function matchesSearch(machine: WeighbridgeMachineOut, query: string): boolean {
-  const haystacks = [machine.project_name, machine.project_id, machine.machine_name, machine.machine_id];
+  const haystacks = [machine.project_name, String(machine.project_id), machine.machine_name, machine.machine_id];
   return haystacks.some(value => value.toLocaleLowerCase().includes(query));
 }
 
@@ -117,10 +116,8 @@ function MachineCard({
 function MachineForm({ form, onChange }: { form: MachineFormState; onChange: (form: MachineFormState) => void }) {
   return (
     <>
-      <FieldLabel label="Project ID *" />
-      <Input value={form.projectId} onChangeText={value => onChange({ ...form, projectId: value })} autoCapitalize="none" placeholder="Project ID" />
-      <FieldLabel label="Project name *" />
-      <Input value={form.projectName} onChangeText={value => onChange({ ...form, projectName: value })} placeholder="Project name" />
+      <FieldLabel label="Project *" />
+      <ProjectSelect value={form.projectId} onChange={projectId => onChange({ ...form, projectId })} />
       <FieldLabel label="Machine ID *" />
       <Input value={form.machineId} onChangeText={value => onChange({ ...form, machineId: value })} autoCapitalize="none" placeholder="Machine ID" />
       <FieldLabel label="Machine name *" />
@@ -135,8 +132,7 @@ function MachineForm({ form, onChange }: { form: MachineFormState; onChange: (fo
 
 function isFormValid(form: MachineFormState): boolean {
   return (
-    form.projectId.trim().length >= MIN_FIELD_LENGTH &&
-    form.projectName.trim().length >= MIN_FIELD_LENGTH &&
+    form.projectId !== null &&
     form.machineId.trim().length >= MIN_FIELD_LENGTH &&
     form.machineName.trim().length >= MIN_FIELD_LENGTH &&
     form.machineKey.trim().length >= MIN_FIELD_LENGTH
@@ -175,11 +171,11 @@ export default function WeighbridgeMachineSetupScreen() {
   }
 
   async function handleCreate() {
+    if (createForm.projectId === null) return;
     setActionError(null);
     try {
       await createMutation.mutateAsync({
-        project_id: createForm.projectId.trim(),
-        project_name: createForm.projectName.trim(),
+        project_id: createForm.projectId,
         machine_id: createForm.machineId.trim(),
         machine_name: createForm.machineName.trim(),
         machine_key: createForm.machineKey.trim(),
@@ -196,7 +192,6 @@ export default function WeighbridgeMachineSetupScreen() {
     setEditingMachine(target);
     setEditForm({
       projectId: target.project_id,
-      projectName: target.project_name,
       machineId: target.machine_id,
       machineName: target.machine_name,
       machineKey: target.machine_key,
@@ -210,15 +205,14 @@ export default function WeighbridgeMachineSetupScreen() {
   }
 
   async function handleSaveEdit() {
-    if (!editingMachine) return;
+    if (!editingMachine || editForm.projectId === null) return;
     setActionError(null);
     setMutatingMachineId(editingMachine.id);
     try {
       await updateMutation.mutateAsync({
         machineId: editingMachine.id,
         payload: {
-          project_id: editForm.projectId.trim(),
-          project_name: editForm.projectName.trim(),
+          project_id: editForm.projectId,
           machine_id: editForm.machineId.trim(),
           machine_name: editForm.machineName.trim(),
           machine_key: editForm.machineKey.trim(),

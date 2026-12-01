@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const ASSIGNED_MACHINE_KEY = 'getpass.assignedMachine';
 
 export interface AssignedMachine {
-  project_id: string;
+  project_id: number;
   project_name: string;
   machine_key: string;
   machine_name: string;

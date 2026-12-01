@@ -30,7 +30,7 @@ V2_ONLY_FIELDS = {"pass_type", "client_ref", "gate_in_method", "po_number", "cha
 MACHINE_RESOLVED_FIELDS = {"project_id", "machine_key"}
 
 
-def _resolve_weighbridge_machine(db: Session, project_id: str, machine_key: str) -> WeighbridgeMachine:
+def _resolve_weighbridge_machine(db: Session, project_id: int, machine_key: str) -> WeighbridgeMachine:
     """The machine_key is the credential; project_id must also match it, same as a scoped API key."""
     machine = db.query(WeighbridgeMachine).filter(WeighbridgeMachine.machine_key == machine_key).first()
     if not machine or machine.project_id != project_id:

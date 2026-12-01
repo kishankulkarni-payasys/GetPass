@@ -64,6 +64,7 @@ GateInMethod = Literal["ocr", "qr", "manual"]
 WeighmentKind = Literal["gross", "tare"]
 WeighmentSource = Literal["indicator", "manual"]
 Confidence = Annotated[float, Field(ge=0, le=MAX_CONFIDENCE)]
+PositiveId = Annotated[int, Field(gt=0)]
 PassType = Literal["inward", "general"]
 PassState = Literal[
     "GATE_IN", "ON_SITE", "QUALITY_PENDING", "QUALITY_RESOLVED", "GRN_DRAFT", "GRN_APPROVED", "GATE_OUT", "CANCELLED"
@@ -95,7 +96,7 @@ class VehicleEntryCreate(BaseModel):
     vehicle_number: RequiredText(20)
     # Identify the assigned weighbridge machine; the server resolves project_name from this,
     # it is not taken from client-sent text. See pass_creation._resolve_weighbridge_machine.
-    project_id: RequiredText(50)
+    project_id: PositiveId
     machine_key: RequiredText(100)
     subproject_name: OptionalText(100) = None
     driver_name: RequiredText(100)
@@ -132,7 +133,7 @@ class VehicleEntryOut(BaseModel):
 
     id: int
     vehicle_number: str
-    project_id: Optional[str] = None
+    project_id: Optional[int] = None
     project_name: Optional[str] = None
     subproject_name: Optional[str] = None
     driver_name: str
@@ -400,12 +401,34 @@ class ForgotPasswordRequest(BaseModel):
     identifier: RequiredText(120)
 
 
+ProjectStatus = Literal["active", "inactive"]
+
+
+class ProjectCreate(BaseModel):
+    name: RequiredText(100)
+    status: ProjectStatus = "active"
+
+
+class ProjectUpdate(BaseModel):
+    name: Optional[RequiredText(100)] = None
+    status: Optional[ProjectStatus] = None
+
+
+class ProjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    status: ProjectStatus
+    created_at: UtcDatetime
+
+
 WeighbridgeMachineStatus = Literal["active", "inactive"]
 
 
 class WeighbridgeMachineCreate(BaseModel):
-    project_id: RequiredText(50)
-    project_name: RequiredText(100)
+    # project_name is not accepted here; the server looks it up from this project_id.
+    project_id: PositiveId
     machine_id: RequiredText(50)
     machine_name: RequiredText(100)
     machine_key: RequiredText(100)
@@ -414,8 +437,7 @@ class WeighbridgeMachineCreate(BaseModel):
 
 
 class WeighbridgeMachineUpdate(BaseModel):
-    project_id: Optional[RequiredText(50)] = None
-    project_name: Optional[RequiredText(100)] = None
+    project_id: Optional[PositiveId] = None
     machine_id: Optional[RequiredText(50)] = None
     machine_name: Optional[RequiredText(100)] = None
     machine_key: Optional[RequiredText(100)] = None
@@ -427,7 +449,7 @@ class WeighbridgeMachineOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    project_id: str
+    project_id: int
     project_name: str
     machine_id: str
     machine_name: str

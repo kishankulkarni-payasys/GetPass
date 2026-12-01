@@ -12,6 +12,8 @@ export const queryKeys = {
 
   userList: () => ['users', 'list'] as const,
 
+  projectList: () => ['projects', 'list'] as const,
+
   weighbridgeMachineList: () => ['weighbridgeMachines', 'list'] as const,
 
   assignedMachine: () => ['device', 'assignedMachine'] as const,

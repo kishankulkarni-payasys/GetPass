@@ -7,7 +7,8 @@ import {
   useClearAssignedMachine,
   useSetAssignedMachine,
 } from '../../queries/useAssignedMachineQueries';
-import { ErrorBanner, FieldLabel, Input, LoadingView } from '../../components/ui';
+import { ErrorBanner, FieldLabel, LoadingView } from '../../components/ui';
+import { ProjectSelect } from '../../components/ProjectSelect';
 import type { WeighbridgeMachineOut } from '../../types/weighbridgeMachines';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
@@ -54,7 +55,7 @@ function MachineRow({
 
 export default function MachineAssignmentScreen() {
   const { t } = useLanguage();
-  const [projectFilter, setProjectFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const {
     data: fetchedMachines,
@@ -62,7 +63,7 @@ export default function MachineAssignmentScreen() {
     isRefetching: isRefreshing,
     error: loadError,
     refetch,
-  } = useWeighbridgeMachineList(projectFilter.trim() || undefined);
+  } = useWeighbridgeMachineList(projectFilter ?? undefined);
   const { data: assignedMachine } = useAssignedMachine();
   const setAssignedMutation = useSetAssignedMachine();
   const clearAssignedMutation = useClearAssignedMachine();
@@ -129,15 +130,8 @@ export default function MachineAssignmentScreen() {
             ) : (
               <ErrorBanner message={t('No machine is assigned to this device yet. Assign one below before creating gate-in passes.')} />
             )}
-            <FieldLabel label="Filter by project ID" />
-            <Input
-              value={projectFilter}
-              onChangeText={setProjectFilter}
-              placeholder="Enter project ID"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.filterInput}
-            />
+            <FieldLabel label="Filter by project" />
+            <ProjectSelect value={projectFilter} onChange={setProjectFilter} allowClear style={styles.filterInput} />
           </View>
         }
         ListEmptyComponent={<Text style={styles.emptyText}>No active weighbridge machines found.</Text>}

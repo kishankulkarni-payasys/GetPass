@@ -3,8 +3,9 @@
 export type WeighbridgeMachineStatus = 'active' | 'inactive';
 
 export interface WeighbridgeMachineCreate {
-  project_id: string;
-  project_name: string;
+  // project_name is not accepted by the server - it looks the name up from this id
+  // (and 404s with "Project not found" if it doesn't match an existing project).
+  project_id: number;
   machine_id: string;
   machine_name: string;
   machine_key: string;
@@ -13,8 +14,7 @@ export interface WeighbridgeMachineCreate {
 }
 
 export interface WeighbridgeMachineUpdate {
-  project_id?: string;
-  project_name?: string;
+  project_id?: number;
   machine_id?: string;
   machine_name?: string;
   machine_key?: string;
@@ -24,7 +24,7 @@ export interface WeighbridgeMachineUpdate {
 
 export interface WeighbridgeMachineOut {
   id: number;
-  project_id: string;
+  project_id: number;
   project_name: string;
   machine_id: string;
   machine_name: string;

@@ -18,6 +18,7 @@ from app.routers import (
     entries,
     gate_in,
     grn,
+    projects,
     quality,
     quality_integration,
     uploads,
@@ -102,6 +103,7 @@ app.include_router(quality_integration.router)
 app.include_router(grn.router)
 app.include_router(dashboard.router)
 app.include_router(doc_scan.router)
+app.include_router(projects.router)
 app.include_router(weighbridge_machines.router)
 
 

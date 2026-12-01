@@ -30,7 +30,7 @@ export interface VehicleEntryCreate {
   vehicle_number: string;
   // Identifies the device's assigned weighbridge machine (see useAssignedMachine()); the
   // server derives project_name from this and does not accept it from the client anymore.
-  project_id: string;
+  project_id: number;
   machine_key: string;
   subproject_name?: string | null;
   driver_name: string;
