@@ -41,10 +41,12 @@ const GROUPS: Array<{ id: GroupId; title: string; hint: string }> = [
   },
 ];
 
+// warn/crit text is darkened/more saturated than the original pastel-on-pastel pairing
+// so the badges a user must act on fastest stay legible in direct sunlight.
 const STATUS_TONE_COLORS: Record<BadgeTone, { background: string; dot: string; text: string }> = {
   good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
-  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
-  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#664d03' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#842029' },
   info: { background: '#e9f1fb', dot: '#2d6cdf', text: '#2457a6' },
 };
 
@@ -299,14 +301,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   workHeader: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
-  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.2 },
+  statusTextOverride: { fontSize: 11, fontWeight: '800', letterSpacing: 0.2 },
   waiting: { color: '#17202b', fontSize: 11 },
   mono: { color: '#17202b', fontFamily: 'monospace' },
   supplier: { color: '#17202b', fontSize: 14, fontWeight: '600', marginTop: 10, marginBottom: 8 },
   documents: { color: '#334155', fontSize: 11, lineHeight: 16, marginTop: 4 },
   erpError: { color: '#b83232', fontSize: 11, marginTop: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  actionButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9 },
+  actionButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9 },
   actionButtonPrimary: { backgroundColor: '#b8410e' },
   actionButtonSecondary: { ...raisedSurface },
   actionText: { color: '#fff', fontSize: 11, fontWeight: '700' },

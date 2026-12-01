@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { errorCodes, isErrorWithCode, pick, types } from '@react-native-documents/picker';
 import { Camera, CameraType } from 'react-native-camera-kit';
 import { Asset, launchCamera, launchImageLibrary } from 'react-native-image-picker';
@@ -21,6 +22,7 @@ import { saveDocScan, scanPdf, scanPhotos } from '../../api/docScan';
 import { useCreateEntry, useUploadEntryPhoto } from '../../queries/useEntryQueries';
 import { DEFAULT_OCR_CONFIDENCE_THRESHOLD, useGateInConfig } from '../../queries/useGateInQueries';
 import { useAssignedMachine, useClearAssignedMachine } from '../../queries/useAssignedMachineQueries';
+import { useWeighbridgeMachineList } from '../../queries/useWeighbridgeMachineQueries';
 import { ChallanLineIn, PassType } from '../../types/entries';
 import { DocScanFields, DocScanOut } from '../../types/docScan';
 import { ErrorBanner, FieldLabel, Input } from '../../components/ui';
@@ -366,8 +368,39 @@ export default function NewEntryScreen({ navigation }: Props) {
   const assignedMachine = assignedMachineQuery.data;
   const isAssignedMachineLoading = assignedMachineQuery.isLoading;
   const clearAssignedMachineMutation = useClearAssignedMachine();
+  const [staleMachineMessage, setStaleMachineMessage] = useState<string | null>(null);
+  // Only fetches when a machine is assigned, scoped to its project - the same list
+  // MachineAssignmentScreen already uses to show active machines.
+  const assignedMachineCheckQuery = useWeighbridgeMachineList(assignedMachine?.project_id, Boolean(assignedMachine));
   const ocrConfidenceThreshold = gateInConfigQuery.data?.ocr_confidence_threshold ?? DEFAULT_OCR_CONFIDENCE_THRESHOLD;
   const poNeedsConfirm = poFieldNeedsConfirm(poField, ocrConfidenceThreshold);
+
+  // Re-check the stored assignment against the backend's current machine list whenever this
+  // screen gains focus, so a stale assignment (machine deleted/deactivated, or moved to
+  // another project) is caught before the guard fills in the form - not just reactively at
+  // submit time, like handleSubmit's isStaleMachineAssignmentError() handling below.
+  useFocusEffect(
+    useCallback(() => {
+      if (assignedMachine) assignedMachineCheckQuery.refetch();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [assignedMachine?.machine_key, assignedMachine?.project_id]),
+  );
+
+  useEffect(() => {
+    if (!assignedMachine || !assignedMachineCheckQuery.data) return;
+    const stillValid = assignedMachineCheckQuery.data.some(
+      machine => machine.machine_key === assignedMachine.machine_key && machine.status === 'active',
+    );
+    if (stillValid) {
+      setStaleMachineMessage(null);
+      return;
+    }
+    setStaleMachineMessage(
+      'This device\'s assigned weighbridge machine is no longer valid. Go to More > Assign Machine to assign it again.',
+    );
+    clearAssignedMachineMutation.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignedMachine, assignedMachineCheckQuery.data]);
 
   function updateLine(key: number, patch: Partial<ChallanLineDraft>) {
     setChallanLines(lines => lines.map(line => (line.key === key ? { ...line, ...patch } : line)));
@@ -885,7 +918,8 @@ export default function NewEntryScreen({ navigation }: Props) {
         {!isAssignedMachineLoading && !assignedMachine ? (
           <View style={styles.machineBanner}>
             <Text style={styles.machineBannerText}>
-              No weighbridge machine is assigned to this device yet. Passes cannot be created until one is.
+              {staleMachineMessage
+                ?? 'No weighbridge machine is assigned to this device yet. Passes cannot be created until one is.'}
             </Text>
             <TouchableOpacity
               accessibilityRole="button"

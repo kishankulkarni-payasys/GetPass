@@ -112,10 +112,12 @@ function getPassStatus(entry: PassDetailOut): { label: string; tone: Tone } {
   }
 }
 
+// warn/crit text is darkened/more saturated than the original pastel-on-pastel pairing
+// so the badges a user must act on fastest stay legible in direct sunlight.
 const PASS_TONE_COLORS: Record<Tone, { background: string; dot: string; text: string }> = {
   good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
-  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
-  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#664d03' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#842029' },
   neutral: { background: '#eef1f5', dot: '#64748b', text: '#475569' },
 };
 
@@ -683,11 +685,11 @@ const styles = StyleSheet.create({
   statusCrit: { backgroundColor: '#fdeaea' },
   statusNeutral: { backgroundColor: '#eef1f5' },
   statusTextGood: { color: '#276749' },
-  statusTextWarn: { color: '#80600f' },
-  statusTextCrit: { color: '#a83227' },
+  statusTextWarn: { color: '#664d03' },
+  statusTextCrit: { color: '#842029' },
   statusTextNeutral: { color: '#475569' },
   statusBadgeOverride: { paddingHorizontal: 9 },
-  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
+  statusTextOverride: { fontSize: 11, fontWeight: '800', letterSpacing: 0.25 },
   journeyCard: { ...raisedSurface, borderRadius: 14, padding: 14, marginBottom: 14 },
   stepRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepCircle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
@@ -704,7 +706,7 @@ const styles = StyleSheet.create({
   cancelledBanner: { ...insetSurfaceStyle, borderRadius: 10, padding: 12, marginBottom: 14 },
   cancelledText: { color: '#475569', fontSize: 12 },
   actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-  actionButton: { flexGrow: 1, flexBasis: '46%', minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8 },
+  actionButton: { flexGrow: 1, flexBasis: '46%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8 },
   actionPrimary: { backgroundColor: '#b8410e' },
   actionSecondary: { ...raisedSurface },
   actionDanger: { backgroundColor: '#c0392b' },

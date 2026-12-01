@@ -458,7 +458,7 @@ const styles = StyleSheet.create({
   lineFactValue: { color: '#15263a', fontSize: 12, fontWeight: '600', marginTop: 3 },
   quantityRow: { flexDirection: 'row', gap: 7, marginTop: 8 },
   quantityField: { flex: 1, minWidth: 0 },
-  quantityInput: { height: 40, minHeight: 40, paddingHorizontal: 8, paddingVertical: 4, fontSize: 12, textAlign: 'right', borderColor: '#dce2e8' },
+  quantityInput: { minHeight: 44, paddingHorizontal: 8, paddingVertical: 4, fontSize: 12, textAlign: 'right', borderColor: '#dce2e8' },
   flagText: { color: '#80600f', fontSize: 10, marginTop: 7 },
   remarksInput: { minHeight: 40, paddingVertical: 8, fontSize: 12 },
   footer: { backgroundColor: background, borderTopWidth: 1, borderTopColor: '#d8e0ea', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, elevation: 8 },

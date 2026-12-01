@@ -26,10 +26,13 @@ type Tone = 'good' | 'warn' | 'crit' | 'info' | 'neutral';
 type ErpFilter = '' | 'posted' | 'pending' | 'failed' | 'not_required';
 type FilterOption<T extends string> = { value: T; label: string };
 
+// warn/crit text is darkened/more saturated than the original pastel-on-pastel pairing
+// (dot/background stay the same) so the badges a user must act on fastest stay legible
+// in direct sunlight.
 const TONE_COLORS: Record<Tone, { background: string; dot: string; text: string }> = {
   good: { background: '#e8f5ed', dot: '#2f855a', text: '#276749' },
-  warn: { background: '#f8f0da', dot: '#a77916', text: '#80600f' },
-  crit: { background: '#fdeaea', dot: '#c0392b', text: '#a83227' },
+  warn: { background: '#f8f0da', dot: '#a77916', text: '#664d03' },
+  crit: { background: '#fdeaea', dot: '#c0392b', text: '#842029' },
   info: { background: '#e9f1fb', dot: '#2d6cdf', text: '#2457a6' },
   neutral: { background, dot: '#64748b', text: '#475569' },
 };
@@ -293,7 +296,9 @@ function GateOutCard({
 }) {
   const status = getGateOutStatus(entry);
   const isInward = entry.pass_type === 'inward';
-  const weighed = hasBothWeights(entry);
+  // General passes are never weighed by design (see isGateOutReady) - only require both
+  // weights for inward (weighable) passes, or "Let out" stays permanently disabled for them.
+  const weighed = entry.pass_type !== 'inward' || hasBothWeights(entry);
 
   return (
     <View style={styles.card}>
@@ -689,7 +694,7 @@ const styles = StyleSheet.create({
   caption: { color: '#34445a', fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 5 },
   gateOutSupplier: { color: '#526171', fontSize: 11, marginTop: 4 },
   statusBadgeOverride: { paddingHorizontal: 9 },
-  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.3 },
+  statusTextOverride: { fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
   details: { gap: 8, marginTop: 12, marginBottom: 12 },
   detailLabel: { color: '#334155' },
   valueText: { color: '#17202b', fontSize: 12 },
@@ -699,7 +704,7 @@ const styles = StyleSheet.create({
   netWeight: { color: '#17202b', fontWeight: '700' },
   openButton: {
     ...raisedSurface,
-    minHeight: 34,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,

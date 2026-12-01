@@ -1,7 +1,14 @@
-/** Mirrors the inline helper in LoginScreen: axios error -> the backend's readable `detail` string. */
+/**
+ * Axios error -> a readable message: the backend's `detail` string when there was a response,
+ * an offline-aware message when the request was sent but never got one (no connectivity /
+ * backend unreachable - `error.request` is set but `error.response` is not), or the fallback.
+ */
 export function extractErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
   const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
   if (typeof detail === 'string' && detail.length > 0) return detail;
+  if ((error as { request?: unknown })?.request) {
+    return 'Cannot reach the server. Check that your phone and computer are on the same Wi-Fi network.';
+  }
   return fallback;
 }
 

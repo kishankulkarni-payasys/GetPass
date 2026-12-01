@@ -20,10 +20,12 @@ import { Text } from '../components/LocalizedText';
 
 type Props = MainTabScreenProps<'DashboardTab'>;
 
+// warn/crit text is darkened/more saturated than the original pastel-on-pastel pairing
+// so the badges a user must act on fastest stay legible in direct sunlight.
 const TONE_STYLES: Record<Tone, { backgroundColor: string; color: string }> = {
   good: { backgroundColor: '#e8f5ed', color: '#276749' },
-  warn: { backgroundColor: '#f8f0da', color: '#80600f' },
-  crit: { backgroundColor: '#fdeaea', color: '#a83227' },
+  warn: { backgroundColor: '#f8f0da', color: '#664d03' },
+  crit: { backgroundColor: '#fdeaea', color: '#842029' },
   info: { backgroundColor: '#e9f1fb', color: '#2457a6' },
   neutral: { backgroundColor: background, color: '#475569' },
 };
@@ -377,7 +379,7 @@ const styles = StyleSheet.create({
   boardCardAlert: { backgroundColor: '#fff5f5', borderColor: '#f1caca' },
   boardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   statusBadgeOverride: { paddingHorizontal: 9 },
-  statusTextOverride: { fontSize: 9, fontWeight: '800', letterSpacing: 0.25 },
+  statusTextOverride: { fontSize: 11, fontWeight: '800', letterSpacing: 0.25 },
   supplier: { color: '#526171', fontSize: 11, marginTop: 4 },
   boardDetails: { gap: 8, marginTop: 12, marginBottom: 12 },
   detailRow: { flexDirection: 'row', alignItems: 'center' },

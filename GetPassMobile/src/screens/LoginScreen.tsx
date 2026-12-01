@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../auth/AuthContext';
+import { extractErrorMessage } from '../utils/apiError';
 import { insetSurfaceStyle, raisedSurface } from '../theme/neumorphism';
 import { Text, TextInput } from '../components/LocalizedText';
 import type { RootStackParamList } from '../navigation/RootNavigator';
@@ -71,15 +72,6 @@ const PALETTE = {
   checkWash: 'rgba(232, 93, 31, 0.18)',
 };
 
-function extractErrorMessage(error: unknown): string {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  if (typeof detail === 'string' && detail.length > 0) return detail;
-  if ((error as { request?: unknown })?.request) {
-    return 'Cannot reach the server. Check that your phone and computer are on the same Wi-Fi network.';
-  }
-  return 'Unable to sign in. Check your connection and try again.';
-}
-
 function FeatureRow({ label }: { label: string }) {
   return (
     <View style={styles.featureRow}>
@@ -106,7 +98,7 @@ export default function LoginScreen({ navigation }: Props) {
     try {
       await signIn(username.trim(), password);
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error));
+      setErrorMessage(extractErrorMessage(error, 'Unable to sign in. Check your connection and try again.'));
     } finally {
       setIsSubmitting(false);
     }

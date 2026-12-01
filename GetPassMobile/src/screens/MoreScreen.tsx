@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   sheetTitle: { color: '#17202b', fontSize: 14, fontWeight: '700' },
-  closeButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  closeButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: '#475569', fontSize: 22, lineHeight: 24 },
   rows: { paddingHorizontal: 6, paddingBottom: 16 },
   row: {

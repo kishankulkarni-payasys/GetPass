@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { forgotPassword, resetPassword } from '../api/auth';
 import { Button, Card, FieldLabel, Input, colors } from '../components/ui';
+import { extractErrorMessage } from '../utils/apiError';
 import { Text } from '../components/LocalizedText';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
@@ -39,15 +40,6 @@ const COPY = {
   passwordsDoNotMatch: 'Passwords do not match',
   backToSignIn: 'Back to Sign In',
 };
-
-function extractErrorMessage(error: unknown): string {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  if (typeof detail === 'string' && detail.length > 0) return detail;
-  if ((error as { request?: unknown })?.request) {
-    return 'Cannot reach the server. Check that your phone and computer are on the same Wi-Fi network.';
-  }
-  return 'Something went wrong. Please try again.';
-}
 
 export default function ForgotPasswordScreen({ navigation }: Props) {
   const [step, setStep] = useState<Step>('identifier');
