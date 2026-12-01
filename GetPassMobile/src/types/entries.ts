@@ -28,7 +28,10 @@ export interface ChallanLineOut extends ChallanLineIn {
 
 export interface VehicleEntryCreate {
   vehicle_number: string;
-  project_name?: string | null;
+  // Identifies the device's assigned weighbridge machine (see useAssignedMachine()); the
+  // server derives project_name from this and does not accept it from the client anymore.
+  project_id: string;
+  machine_key: string;
   subproject_name?: string | null;
   driver_name: string;
   driver_phone?: string | null;

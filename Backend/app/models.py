@@ -33,6 +33,8 @@ class VehicleEntry(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     vehicle_number = Column(String(20), nullable=False, index=True)
+    # Set from the authenticated WeighbridgeMachine, not trusted client text; see pass_creation.py.
+    project_id = Column(String(50), nullable=True, index=True)
     project_name = Column(String(100), nullable=True)
     subproject_name = Column(String(100), nullable=True)
     driver_name = Column(String(100), nullable=False)
@@ -255,6 +257,38 @@ class DocScanResult(Base):
     raw_text = Column(UnicodeText, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+WEIGHBRIDGE_MACHINE_STATUS_ACTIVE = "active"
+WEIGHBRIDGE_MACHINE_STATUS_INACTIVE = "inactive"
+
+
+class WeighbridgeMachine(Base):
+    """Setup/master data for a physical weighbridge machine, scoped to one project.
+
+    Any authenticated user can read this list (filtered by project); only an admin sets it up.
+    """
+
+    __tablename__ = "weighbridge_machines"
+    __table_args__ = (
+        UniqueConstraint("project_id", "machine_id", name="uq_weighbridge_machines_project_machine"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(String(50), nullable=False, index=True)
+    project_name = Column(String(100), nullable=False)
+    machine_id = Column(String(50), nullable=False)
+    machine_name = Column(String(100), nullable=False)
+    machine_key = Column(String(100), nullable=False, unique=True)
+    status = Column(
+        String(10),
+        nullable=False,
+        default=WEIGHBRIDGE_MACHINE_STATUS_ACTIVE,
+        server_default=text(f"'{WEIGHBRIDGE_MACHINE_STATUS_ACTIVE}'"),
+    )
+    location = Column(String(150), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 class User(Base):

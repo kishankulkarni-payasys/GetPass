@@ -20,10 +20,11 @@ import { OCR_DOC_TYPES, readDocument } from '../../api/gateIn';
 import { saveDocScan, scanPdf, scanPhotos } from '../../api/docScan';
 import { useCreateEntry, useUploadEntryPhoto } from '../../queries/useEntryQueries';
 import { DEFAULT_OCR_CONFIDENCE_THRESHOLD, useGateInConfig } from '../../queries/useGateInQueries';
+import { useAssignedMachine, useClearAssignedMachine } from '../../queries/useAssignedMachineQueries';
 import { ChallanLineIn, PassType } from '../../types/entries';
 import { DocScanFields, DocScanOut } from '../../types/docScan';
 import { ErrorBanner, FieldLabel, Input } from '../../components/ui';
-import { extractErrorMessage } from '../../utils/apiError';
+import { extractErrorMessage, isStaleMachineAssignmentError } from '../../utils/apiError';
 import { background, raisedSurface, insetSurfaceStyle } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -361,6 +362,10 @@ export default function NewEntryScreen({ navigation }: Props) {
   const createEntryMutation = useCreateEntry();
   const uploadEntryPhotoMutation = useUploadEntryPhoto();
   const gateInConfigQuery = useGateInConfig();
+  const assignedMachineQuery = useAssignedMachine();
+  const assignedMachine = assignedMachineQuery.data;
+  const isAssignedMachineLoading = assignedMachineQuery.isLoading;
+  const clearAssignedMachineMutation = useClearAssignedMachine();
   const ocrConfidenceThreshold = gateInConfigQuery.data?.ocr_confidence_threshold ?? DEFAULT_OCR_CONFIDENCE_THRESHOLD;
   const poNeedsConfirm = poFieldNeedsConfirm(poField, ocrConfidenceThreshold);
 
@@ -417,6 +422,7 @@ export default function NewEntryScreen({ navigation }: Props) {
     !isSubmitting &&
     !isRetryingPhotos &&
     !pendingUpload &&
+    Boolean(assignedMachine) &&
     (passType === 'inward'
       ? requiredInwardFieldsFilled &&
         hasCompleteLine &&
@@ -790,14 +796,15 @@ export default function NewEntryScreen({ navigation }: Props) {
   }
 
   async function handleSubmit() {
-    console.log('[GateIn] Create Entry button clicked');
-    if (!canSubmit) return;
+    if (!canSubmit || !assignedMachine) return;
     setErrorMessage(null);
     setSuccessMessage(null);
     setIsSubmitting(true);
     try {
       const entry = await createEntryMutation.mutateAsync({
         vehicle_number: vehicleNumber.trim(),
+        project_id: assignedMachine.project_id,
+        machine_key: assignedMachine.machine_key,
         driver_name: driverName.trim(),
         driver_phone: driverPhone.trim() || undefined,
         supplier_transporter_name: supplierName.trim() || undefined,
@@ -829,7 +836,17 @@ export default function NewEntryScreen({ navigation }: Props) {
       }
       resetForm(true);
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not create the pass. Check the details and try again.'));
+      if (isStaleMachineAssignmentError(error)) {
+        // The assigned machine was deleted/deactivated, or its project changed, since this
+        // device was assigned - drop the stale assignment so the guard is prompted to redo it
+        // (the banner below reappears once useAssignedMachine() refetches).
+        await clearAssignedMachineMutation.mutateAsync();
+        setErrorMessage(
+          'This device\'s assigned weighbridge machine is no longer valid. Go to More > Assign Machine to assign it again.',
+        );
+      } else {
+        setErrorMessage(extractErrorMessage(error, 'Could not create the pass. Check the details and try again.'));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -864,6 +881,20 @@ export default function NewEntryScreen({ navigation }: Props) {
             </TouchableOpacity>
           </View>
         </View>
+
+        {!isAssignedMachineLoading && !assignedMachine ? (
+          <View style={styles.machineBanner}>
+            <Text style={styles.machineBannerText}>
+              No weighbridge machine is assigned to this device yet. Passes cannot be created until one is.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('MachineAssignment')}
+            >
+              <Text style={styles.machineBannerLink}>Assign a machine</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
         {successMessage ? (
@@ -1272,6 +1303,9 @@ const styles = StyleSheet.create({
   removeLineText: { color: '#b83232', fontSize: 12, fontWeight: '700' },
   addLineButton: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 4, paddingRight: 8 },
   addLineText: { color: '#b8410e', fontSize: 11, fontWeight: '700' },
+  machineBanner: { backgroundColor: '#fdecea', borderRadius: 8, padding: 12, marginBottom: 12 },
+  machineBannerText: { color: '#9a3412', fontSize: 12, lineHeight: 17, marginBottom: 6 },
+  machineBannerLink: { color: '#b8410e', fontSize: 12, fontWeight: '700' },
   successBanner: { backgroundColor: '#e8f6ee', borderRadius: 8, padding: 12, marginBottom: 12 },
   successText: { color: '#1e8e5a', fontSize: 12, fontWeight: '600' },
   successActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },

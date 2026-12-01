@@ -117,6 +117,15 @@ export default function TabNavigator({ navigation }: Props) {
       case 'quality':
         navigation.navigate('QualityQueue');
         break;
+      case 'weighbridgeMachines':
+        navigation.navigate('WeighbridgeMachines');
+        break;
+      case 'weighbridgeMachineSetup':
+        navigation.navigate('WeighbridgeMachineSetup');
+        break;
+      case 'machineAssignment':
+        navigation.navigate('MachineAssignment');
+        break;
       case 'account':
         navigation.navigate('Account');
         break;

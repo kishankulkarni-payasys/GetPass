@@ -14,6 +14,9 @@ import QualityQueueScreen from '../screens/quality/QualityQueueScreen';
 import QualityResultScreen from '../screens/quality/QualityResultScreen';
 import GrnDetailScreen from '../screens/stores/GrnDetailScreen';
 import UsersScreen from '../screens/UsersScreen';
+import WeighbridgeMachinesScreen from '../screens/weighbridge/WeighbridgeMachinesScreen';
+import WeighbridgeMachineSetupScreen from '../screens/weighbridge/WeighbridgeMachineSetupScreen';
+import MachineAssignmentScreen from '../screens/weighbridge/MachineAssignmentScreen';
 import AccountScreen from '../screens/AccountScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { BrandHeaderAvatar, BrandHeaderMark } from '../components/BrandHeader';
@@ -38,6 +41,9 @@ export type RootStackParamList = {
   QualityResult: { entryId: number };
   GrnDetail: { entryId: number };
   Users: undefined;
+  WeighbridgeMachines: undefined;
+  WeighbridgeMachineSetup: undefined;
+  MachineAssignment: undefined;
   Account: undefined;
   Settings: undefined;
 };
@@ -159,6 +165,53 @@ export default function RootNavigator() {
               options={{
                 headerShown: true,
                 title: 'Users',
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+                headerTitleStyle: { color: colors.text, fontWeight: '700' },
+                headerTitleAlign: 'left',
+                headerShadowVisible: false,
+                headerBackVisible: false,
+                headerLeft: BrandHeaderMark,
+                headerRight: BrandHeaderAvatar,
+              }}
+            />
+            <Stack.Screen
+              name="WeighbridgeMachines"
+              component={WeighbridgeMachinesScreen}
+              options={{
+                headerShown: true,
+                title: 'Weighbridge Machines',
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+                headerTitleStyle: { color: colors.text, fontWeight: '700' },
+                headerTitleAlign: 'left',
+                headerShadowVisible: false,
+                headerLeft: BrandHeaderMark,
+                headerRight: BrandHeaderAvatar,
+              }}
+            />
+            <Stack.Screen
+              name="WeighbridgeMachineSetup"
+              component={WeighbridgeMachineSetupScreen}
+              options={{
+                headerShown: true,
+                title: 'Machine Setup',
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+                headerTitleStyle: { color: colors.text, fontWeight: '700' },
+                headerTitleAlign: 'left',
+                headerShadowVisible: false,
+                headerBackVisible: false,
+                headerLeft: BrandHeaderMark,
+                headerRight: BrandHeaderAvatar,
+              }}
+            />
+            <Stack.Screen
+              name="MachineAssignment"
+              component={MachineAssignmentScreen}
+              options={{
+                headerShown: true,
+                title: 'Assign Machine',
                 headerStyle: { backgroundColor: colors.background },
                 headerTintColor: colors.text,
                 headerTitleStyle: { color: colors.text, fontWeight: '700' },

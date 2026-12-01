@@ -22,6 +22,7 @@ from app.routers import (
     quality_integration,
     uploads,
     users,
+    weighbridge_machines,
     weighments,
 )
 
@@ -101,6 +102,7 @@ app.include_router(quality_integration.router)
 app.include_router(grn.router)
 app.include_router(dashboard.router)
 app.include_router(doc_scan.router)
+app.include_router(weighbridge_machines.router)
 
 
 @app.exception_handler(Exception)

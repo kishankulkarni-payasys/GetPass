@@ -93,7 +93,10 @@ class OcrCapture(BaseModel):
 
 class VehicleEntryCreate(BaseModel):
     vehicle_number: RequiredText(20)
-    project_name: OptionalText(100) = None
+    # Identify the assigned weighbridge machine; the server resolves project_name from this,
+    # it is not taken from client-sent text. See pass_creation._resolve_weighbridge_machine.
+    project_id: RequiredText(50)
+    machine_key: RequiredText(100)
     subproject_name: OptionalText(100) = None
     driver_name: RequiredText(100)
     driver_phone: OptionalText(20) = None
@@ -129,6 +132,7 @@ class VehicleEntryOut(BaseModel):
 
     id: int
     vehicle_number: str
+    project_id: Optional[str] = None
     project_name: Optional[str] = None
     subproject_name: Optional[str] = None
     driver_name: str
@@ -394,6 +398,44 @@ class UserPasswordOut(BaseModel):
 class ForgotPasswordRequest(BaseModel):
     # Any of username, email, or contact_no.
     identifier: RequiredText(120)
+
+
+WeighbridgeMachineStatus = Literal["active", "inactive"]
+
+
+class WeighbridgeMachineCreate(BaseModel):
+    project_id: RequiredText(50)
+    project_name: RequiredText(100)
+    machine_id: RequiredText(50)
+    machine_name: RequiredText(100)
+    machine_key: RequiredText(100)
+    status: WeighbridgeMachineStatus = "active"
+    location: OptionalText(150) = None
+
+
+class WeighbridgeMachineUpdate(BaseModel):
+    project_id: Optional[RequiredText(50)] = None
+    project_name: Optional[RequiredText(100)] = None
+    machine_id: Optional[RequiredText(50)] = None
+    machine_name: Optional[RequiredText(100)] = None
+    machine_key: Optional[RequiredText(100)] = None
+    status: Optional[WeighbridgeMachineStatus] = None
+    location: OptionalText(150) = None
+
+
+class WeighbridgeMachineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: str
+    project_name: str
+    machine_id: str
+    machine_name: str
+    machine_key: str
+    status: WeighbridgeMachineStatus
+    location: Optional[str] = None
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
 
 
 class ResetPasswordRequest(BaseModel):

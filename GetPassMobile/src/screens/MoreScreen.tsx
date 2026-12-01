@@ -47,8 +47,17 @@ function getMoreItems(role?: UserRole): MoreItem[] {
         })
     : [];
 
+  // Only roles that create gate-in passes need to assign this device to a machine
+  // (see useAssignedMachine() / NewEntryScreen) - mirrors ALL_ACTIONS.gateIn's allow-list.
+  const canAssignDeviceMachine = role ? getActionsForRole(role).some(action => action.key === 'gateIn') : false;
+
   return [
     ...actionItems,
+    // Machine viewing is project-wise access for every role (the backend list endpoint has
+    // no role restriction); setup (create/edit/activate/delete) stays admin-only.
+    { key: 'weighbridgeMachines', label: 'Weighbridge Machines', icon: 'balance' },
+    ...(isAdmin ? [{ key: 'weighbridgeMachineSetup', label: 'Machine Setup', icon: 'settings' as const }] : []),
+    ...(canAssignDeviceMachine ? [{ key: 'machineAssignment', label: 'Assign Machine', icon: 'settings' as const }] : []),
     { key: 'account', label: 'Account', icon: 'account_circle' },
     { key: 'settings', label: 'Settings', icon: 'settings' },
   ];
@@ -84,6 +93,15 @@ function navigateToItem(navigation: Props['navigation'], key: string) {
       break;
     case 'users':
       navigation.navigate('Users');
+      break;
+    case 'weighbridgeMachines':
+      navigation.navigate('WeighbridgeMachines');
+      break;
+    case 'weighbridgeMachineSetup':
+      navigation.navigate('WeighbridgeMachineSetup');
+      break;
+    case 'machineAssignment':
+      navigation.navigate('MachineAssignment');
       break;
     case 'weighbridge':
       navigation.navigate('Weighbridge');
