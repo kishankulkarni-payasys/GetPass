@@ -8,7 +8,7 @@ import { AuthUser } from '../types/auth';
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
-  signIn: (username: string, password: string) => Promise<void>;
+  signIn: (username: string, password: string) => Promise<AuthUser>;
   signOut: () => Promise<void>;
 }
 
@@ -49,6 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveToken(token);
     await saveStoredUser(authUser);
     setUser(authUser);
+    return authUser;
   }, []);
 
   const signOut = useCallback(async () => {

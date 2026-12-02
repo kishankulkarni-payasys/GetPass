@@ -114,6 +114,112 @@ export function ProjectSelect({
   );
 }
 
+interface MultiProjectSelectProps {
+  values: number[];
+  onChange: (projectIds: number[]) => void;
+  disabled?: boolean;
+  placeholder?: string;
+  style?: ViewStyle;
+}
+
+// Multi-select variant of ProjectSelect - used where a user/assignment can belong to more
+// than one project (see Backend/app/schemas.py's UserCreate/UserUpdate `project_ids`).
+// Keeps the same trigger + modal pattern as ProjectSelect; selections toggle without closing
+// the modal, so an admin can pick several projects before tapping Done.
+export function MultiProjectSelect({
+  values,
+  onChange,
+  disabled = false,
+  placeholder = 'Select projects',
+  style,
+}: MultiProjectSelectProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { data: projects, isLoading, error } = useProjectList();
+
+  const selectedProjects = useMemo(
+    () => (projects ?? []).filter(project => values.includes(project.id)),
+    [projects, values],
+  );
+
+  const errorMessage = error ? extractErrorMessage(error, 'Could not load projects.') : null;
+  const displayText = selectedProjects.length > 0
+    ? selectedProjects.map(labelFor).join(', ')
+    : placeholder;
+  const isPlaceholder = selectedProjects.length === 0;
+
+  function toggleProject(projectId: number) {
+    onChange(
+      values.includes(projectId)
+        ? values.filter(id => id !== projectId)
+        : [...values, projectId],
+    );
+  }
+
+  return (
+    <>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`Projects: ${displayText}`}
+        style={[styles.select, disabled && styles.selectDisabled, style]}
+        disabled={disabled}
+        onPress={() => setIsOpen(true)}
+      >
+        <Text
+          numberOfLines={1}
+          style={[styles.selectText, styles.selectTextFlex, isPlaceholder && styles.placeholderText, disabled && styles.disabledText]}
+        >
+          {displayText}
+        </Text>
+        <Text style={[styles.chevron, disabled && styles.disabledText]}>⌄</Text>
+      </TouchableOpacity>
+      <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setIsOpen(false)}>
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity
+            accessibilityLabel="Close project options"
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setIsOpen(false)}
+          />
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>Select projects</Text>
+            {isLoading ? <ActivityIndicator color="#b8410e" /> : null}
+            {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+            {!isLoading && !errorMessage && (projects ?? []).length === 0 ? (
+              <Text style={styles.emptyText}>No projects found. Ask an admin to add one.</Text>
+            ) : null}
+            <FlatList
+              data={projects ?? []}
+              keyExtractor={item => String(item.id)}
+              style={styles.optionList}
+              renderItem={({ item }) => {
+                const isSelected = values.includes(item.id);
+                return (
+                  <TouchableOpacity
+                    style={[styles.option, isSelected && styles.optionSelected]}
+                    onPress={() => toggleProject(item.id)}
+                  >
+                    <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                      {isSelected ? '☑ ' : '☐ '}
+                      {labelFor(item)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              }}
+            />
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.doneButton}
+              onPress={() => setIsOpen(false)}
+            >
+              <Text style={styles.doneButtonText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   select: {
     ...insetSurfaceStyle,
@@ -126,6 +232,7 @@ const styles = StyleSheet.create({
   },
   selectDisabled: { backgroundColor: '#f5f7f9' },
   selectText: { color: '#15263a', fontSize: 13 },
+  selectTextFlex: { flex: 1, marginRight: 8 },
   placeholderText: { color: '#9aa6b1' },
   chevron: { color: '#526171', fontSize: 18, marginTop: -4 },
   disabledText: { color: '#7b8590' },
@@ -139,4 +246,13 @@ const styles = StyleSheet.create({
   optionTextSelected: { color: '#b8410e', fontWeight: '700' },
   errorText: { color: '#a92729', fontSize: 12, marginBottom: 8 },
   emptyText: { color: '#526171', fontSize: 12, marginBottom: 8 },
+  doneButton: {
+    marginTop: 10,
+    height: 42,
+    borderRadius: 9,
+    backgroundColor: '#b8410e',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneButtonText: { color: '#fff', fontSize: 13, fontWeight: '700' },
 });

@@ -7,6 +7,7 @@ import { formatCardDateTime, formatFullDateTime } from '../utils/formatDate'
 import { OPEN_PASS_STATES } from '../utils/passStates'
 import { needsGross, needsTare } from '../utils/weighRules'
 import PassWeights from './PassWeights'
+import ProjectSwitcher from './ProjectSwitcher'
 import { usePagination } from '../hooks/usePagination'
 import ListState from './ui/ListState'
 import Pagination from './ui/Pagination'
@@ -210,7 +211,10 @@ export default function WeighbridgeTab() {
           <p className="m-0">{t('weighWaitingCount', { count: waitingCount })}</p>
           <p className="m-0">{t('weighWaitingTareCount', { count: waitingTareCount })}</p>
         </div>
-        <WeighbridgeFilter showAll={showAll} onChange={setShowAll} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <ProjectSwitcher id="weighbridge-project-switcher" />
+          <WeighbridgeFilter showAll={showAll} onChange={setShowAll} />
+        </div>
       </div>
 
       <ListState

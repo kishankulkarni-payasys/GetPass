@@ -7,6 +7,7 @@ import { Button, Card, FieldLabel, Input, colors } from '../components/ui';
 import { extractErrorMessage } from '../utils/apiError';
 import { Text } from '../components/LocalizedText';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { showErrorToast, showSuccessToast } from '../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ForgotPassword'>;
 
@@ -61,7 +62,9 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
       setAckMessage(COPY.ackMessage);
       setStep('resetCode');
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error));
+      const message = extractErrorMessage(error);
+      setErrorMessage(message);
+      showErrorToast(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -76,9 +79,12 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
     setIsSubmitting(true);
     try {
       await resetPassword(resetCode.trim(), newPassword);
+      showSuccessToast('Password reset. Please sign in with your new password.');
       navigation.navigate('Login');
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error));
+      const message = extractErrorMessage(error);
+      setErrorMessage(message);
+      showErrorToast(message);
     } finally {
       setIsSubmitting(false);
     }

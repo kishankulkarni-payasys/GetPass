@@ -11,11 +11,13 @@ from app.auth import (
     GATE_OUT_ROLES,
     ROLE_NOT_ALLOWED_DETAIL,
     WEIGH_ROLES,
+    get_assigned_project_ids,
     get_current_user,
     require_roles,
 )
 from app.database import get_db
 from app.models import GoodsReceipt, PassWeighment, User, VehicleEntry, VehicleEntryPhoto
+from app.project_access import ensure_entry_readable, ensure_entry_writable, filter_entries_by_scope
 from app.pass_creation import build_pass, find_by_client_ref
 from app.pass_states import (
     OPEN_STATES,
@@ -152,6 +154,7 @@ def list_entries(
     state: Optional[List[PassState]] = Query(default=None),
     erp_status: Optional[str] = None,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     # Weighments feed the gross / tare / net columns; load them in one go, not per row.
     base = db.query(VehicleEntry).options(
@@ -160,13 +163,18 @@ def list_entries(
     query = _apply_list_filters(
         base, vehicle_number, date_from, date_to, weighed, pass_type, state, erp_status
     )
+    # General browsing is scoped to the user's assigned projects; their own history on a
+    # pass outside that scope is still reachable through get_entry below, not this list.
+    query = filter_entries_by_scope(query, get_assigned_project_ids(current_user, db))
     now = datetime.utcnow()
     return [to_entry_out(entry, now) for entry in query.order_by(VehicleEntry.entry_time.desc()).all()]
 
 
 @router.get("/{entry_id}", response_model=PassDetailOut)
-def get_entry(entry_id: int, db: Session = Depends(get_db)):
-    return to_detail_out(db, _get_entry_or_404(db, entry_id))
+def get_entry(entry_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    entry = _get_entry_or_404(db, entry_id)
+    ensure_entry_readable(entry, current_user.id, get_assigned_project_ids(current_user, db))
+    return to_detail_out(db, entry)
 
 
 def _rejected_total(entry: VehicleEntry) -> float:
@@ -199,6 +207,7 @@ def mark_exit(
     current_user: User = Depends(require_gate_out),
 ):
     entry = _get_entry_or_404(db, entry_id, lock=True)
+    ensure_entry_writable(entry, get_assigned_project_ids(current_user, db))
     if entry.exit_time is not None:
         raise_state_conflict()
     _gate_out(db, entry, payload or ExitRequest(), current_user)
@@ -216,6 +225,7 @@ def cancel_entry(
     current_user: User = Depends(require_gate_in),
 ):
     entry = _get_entry_or_404(db, entry_id, lock=True)
+    ensure_entry_writable(entry, get_assigned_project_ids(current_user, db))
     apply_transition(db, entry, CANCEL_TRANSITION, actor=current_user)
     entry.cancelled_reason = payload.reason
     record_audit(db, entry.id, "pass_cancelled", field="cancelled_reason", new_value=payload.reason,
@@ -234,6 +244,7 @@ def record_weight(
 ):
     """Compatibility path for the old weighbridge screen: a manual gross weighment."""
     entry = _get_entry_or_404(db, entry_id, lock=True)
+    ensure_entry_writable(entry, get_assigned_project_ids(current_user, db))
     has_gross = current_weighment(db, entry.id, KIND_GROSS) is not None
     weighment = WeighmentCreate(
         kind=KIND_GROSS, source=SOURCE_MANUAL, weight=payload.gross_weight, unit=payload.weight_unit,
@@ -314,6 +325,7 @@ async def upload_photos(
     photo_kind = _resolve_photo_kind(kind, current_user)
     _check_photo_permission(photo_kind, current_user)
     entry = _get_entry_or_404(db, entry_id)
+    ensure_entry_writable(entry, get_assigned_project_ids(current_user, db))
     ensure_state_in(entry, OPEN_STATES)
     _check_weighment_link(db, entry_id, weighment_id)
 

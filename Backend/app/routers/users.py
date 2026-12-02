@@ -8,11 +8,14 @@ from sqlalchemy.orm import Session
 from app.auth import decrypt_recoverable_password, encrypt_recoverable_password, hash_password, require_admin
 from app.database import get_db
 from app.models import (
+    PROJECT_SCOPED_ROLES,
     GoodsReceipt,
     PassAuditLog,
     PassWeighment,
+    Project,
     QualityResult,
     User,
+    UserProjectAccess,
     VehicleEntry,
     VehicleEntryPhoto,
 )
@@ -20,6 +23,21 @@ from app.schemas import UserCreate, UserOut, UserPasswordOut, UserUpdate
 
 ADMIN_ROLE = "admin"
 LAST_ADMIN_DETAIL = "At least one active admin is required"
+INVALID_PROJECT_IDS_DETAIL = "One or more project_ids do not exist"
+
+
+def _validate_project_ids(db: Session, project_ids: List[int]) -> None:
+    if not project_ids:
+        return
+    found = db.query(Project.id).filter(Project.id.in_(project_ids)).count()
+    if found != len(set(project_ids)):
+        raise HTTPException(status_code=400, detail=INVALID_PROJECT_IDS_DETAIL)
+
+
+def _set_project_assignments(db: Session, user: User, project_ids: List[int]) -> None:
+    db.query(UserProjectAccess).filter(UserProjectAccess.user_id == user.id).delete()
+    for project_id in set(project_ids):
+        db.add(UserProjectAccess(user_id=user.id, project_id=project_id))
 
 router = APIRouter(prefix="/api/users", tags=["users"], dependencies=[Depends(require_admin)])
 
@@ -67,6 +85,7 @@ def _has_pass_records(db: Session, user_id: int) -> bool:
 def create_user(payload: UserCreate, db: Session = Depends(get_db)):
     if db.query(User).filter(User.username == payload.username).first():
         raise HTTPException(status_code=409, detail="Username already exists")
+    _validate_project_ids(db, payload.project_ids)
     user = User(
         username=payload.username,
         password_hash=hash_password(payload.password),
@@ -78,6 +97,9 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)):
     )
     db.add(user)
     try:
+        db.flush()
+        if payload.role in PROJECT_SCOPED_ROLES:
+            _set_project_assignments(db, user, payload.project_ids)
         db.commit()
     except IntegrityError:
         # A concurrent request created the same username between the check and the commit.
@@ -125,6 +147,8 @@ def update_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     _validate_user_update(db, user, payload, current_user)
+    if payload.project_ids is not None:
+        _validate_project_ids(db, payload.project_ids)
 
     if payload.full_name is not None:
         user.full_name = payload.full_name
@@ -139,6 +163,8 @@ def update_user(
     if payload.password:
         user.password_hash = hash_password(payload.password)
         user.password_recoverable = encrypt_recoverable_password(payload.password)
+    if payload.project_ids is not None and user.role in PROJECT_SCOPED_ROLES:
+        _set_project_assignments(db, user, payload.project_ids)
 
     db.commit()
     db.refresh(user)

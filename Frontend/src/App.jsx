@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { BreadcrumbProvider } from './context/BreadcrumbContext'
 import { EntryLogFiltersProvider } from './context/EntryLogFiltersContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { ProjectProvider } from './context/ProjectContext'
 import { ToastProvider } from './context/ToastContext'
 import Sidebar from './components/Sidebar'
 import AppHeader from './components/AppHeader'
@@ -79,7 +80,9 @@ function AppLayout() {
         <MobileTopBar />
         <div className="app-content max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <EntryLogFiltersProvider>
-            <AppRoutes />
+            <ProjectProvider>
+              <AppRoutes />
+            </ProjectProvider>
           </EntryLogFiltersProvider>
         </div>
       </main>

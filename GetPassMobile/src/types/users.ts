@@ -6,6 +6,8 @@ export interface UserCreate {
   password: string;
   full_name: string;
   role: UserRole;
+  // Ignored by the backend for roles outside PROJECT_SCOPED_ROLES.
+  project_ids?: number[];
 }
 
 export interface UserUpdate {
@@ -15,6 +17,9 @@ export interface UserUpdate {
   password?: string;
   email?: string | null;
   contact_no?: string | null;
+  // Omitted leaves current assignments untouched; [] clears them. Ignored by the backend
+  // for roles outside PROJECT_SCOPED_ROLES.
+  project_ids?: number[];
 }
 
 export interface UserOut {
@@ -26,4 +31,5 @@ export interface UserOut {
   created_at: string;
   email?: string | null;
   contact_no?: string | null;
+  project_ids: number[];
 }

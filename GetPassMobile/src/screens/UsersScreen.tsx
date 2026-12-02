@@ -16,12 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCreateUser, useDeleteUser, useUpdateUser, useUserList } from '../queries/useUserQueries';
 import { useAuth } from '../auth/AuthContext';
 import { ErrorBanner, FieldLabel, Input, LoadingView } from '../components/ui';
-import { UserRole } from '../types/auth';
+import { MultiProjectSelect } from '../components/ProjectSelect';
+import { isProjectScopedRole, UserRole } from '../types/auth';
 import { UserOut } from '../types/users';
 import { extractErrorMessage } from '../utils/apiError';
 import { background, insetSurfaceStyle, raisedSurface } from '../theme/neumorphism';
 import { Text } from '../components/LocalizedText';
 import { useLanguage } from '../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../utils/toast';
 
 const ROLE_OPTIONS: UserRole[] = [
   'admin',
@@ -190,6 +192,7 @@ export default function UsersScreen() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<UserRole>('security_guard');
+  const [projectIds, setProjectIds] = useState<number[]>([]);
   const [mutatingUserId, setMutatingUserId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUser, setEditingUser] = useState<UserOut | null>(null);
@@ -197,6 +200,7 @@ export default function UsersScreen() {
   const [editRole, setEditRole] = useState<UserRole>('security_guard');
   const [editEmail, setEditEmail] = useState('');
   const [editContactNo, setEditContactNo] = useState('');
+  const [editProjectIds, setEditProjectIds] = useState<number[]>([]);
 
   const createUserMutation = useCreateUser();
   const updateUserMutation = useUpdateUser();
@@ -217,8 +221,11 @@ export default function UsersScreen() {
     setMutatingUserId(target.id);
     try {
       await updateUserMutation.mutateAsync({ userId: target.id, payload: { is_active: !target.is_active } });
+      showSuccessToast(t(target.is_active ? 'User deactivated' : 'User activated'));
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not update that user.'));
+      const message = extractErrorMessage(error, 'Could not update that user.');
+      setActionError(message);
+      showErrorToast(message);
     } finally {
       setMutatingUserId(null);
     }
@@ -231,6 +238,7 @@ export default function UsersScreen() {
     setEditRole(target.role);
     setEditEmail(target.email ?? '');
     setEditContactNo(target.contact_no ?? '');
+    setEditProjectIds(target.project_ids ?? []);
   }
 
   function closeEditModal() {
@@ -243,6 +251,8 @@ export default function UsersScreen() {
   async function handleSaveEdit() {
     if (!editingUser) return;
     const isEditingSelf = editingUser.id === currentUser?.id;
+    const effectiveRole = isEditingSelf ? editingUser.role : editRole;
+    const roleChanged = effectiveRole !== editingUser.role;
     setActionError(null);
     setMutatingUserId(editingUser.id);
     try {
@@ -250,14 +260,18 @@ export default function UsersScreen() {
         userId: editingUser.id,
         payload: {
           full_name: editFullName.trim(),
-          role: isEditingSelf ? editingUser.role : editRole,
+          role: effectiveRole,
           email: editEmail.trim() || null,
           contact_no: editContactNo.trim() || null,
+          ...(isProjectScopedRole(effectiveRole) ? { project_ids: editProjectIds } : {}),
         },
       });
+      showSuccessToast(t(roleChanged ? 'User role updated' : 'User updated'));
       setEditingUser(null);
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not update that user.'));
+      const message = extractErrorMessage(error, 'Could not update that user.');
+      setActionError(message);
+      showErrorToast(message);
     } finally {
       setMutatingUserId(null);
     }
@@ -268,8 +282,11 @@ export default function UsersScreen() {
     setMutatingUserId(target.id);
     try {
       await deleteUserMutation.mutateAsync(target.id);
+      showSuccessToast(t('User deleted'));
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not delete that user.'));
+      const message = extractErrorMessage(error, 'Could not delete that user.');
+      setActionError(message);
+      showErrorToast(message);
     } finally {
       setMutatingUserId(null);
     }
@@ -291,14 +308,24 @@ export default function UsersScreen() {
   async function handleCreate() {
     setActionError(null);
     try {
-      await createUserMutation.mutateAsync({ username: username.trim(), password, full_name: fullName.trim(), role });
+      await createUserMutation.mutateAsync({
+        username: username.trim(),
+        password,
+        full_name: fullName.trim(),
+        role,
+        ...(isProjectScopedRole(role) ? { project_ids: projectIds } : {}),
+      });
+      showSuccessToast(t('User created'));
       setUsername('');
       setPassword('');
       setFullName('');
       setRole('security_guard');
+      setProjectIds([]);
       setShowCreateForm(false);
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not create that user.'));
+      const message = extractErrorMessage(error, 'Could not create that user.');
+      setActionError(message);
+      showErrorToast(message);
     }
   }
 
@@ -308,6 +335,7 @@ export default function UsersScreen() {
     setPassword('');
     setFullName('');
     setRole('security_guard');
+    setProjectIds([]);
     setShowCreateForm(false);
   }
 
@@ -399,7 +427,19 @@ export default function UsersScreen() {
               <FieldLabel label="Password *" />
               <Input value={password} onChangeText={setPassword} secureTextEntry placeholder="min 8 characters" />
               <FieldLabel label="Account role" />
-              <RoleSelect value={role} onChange={setRole} />
+              <RoleSelect
+                value={role}
+                onChange={newRole => {
+                  setRole(newRole);
+                  if (!isProjectScopedRole(newRole)) setProjectIds([]);
+                }}
+              />
+              {isProjectScopedRole(role) ? (
+                <>
+                  <FieldLabel label="Assigned projects" />
+                  <MultiProjectSelect values={projectIds} onChange={setProjectIds} />
+                </>
+              ) : null}
               <TouchableOpacity
                 accessibilityRole="button"
                 style={[styles.addButton, styles.createSubmitButton, !canSubmit && styles.disabledButton]}
@@ -473,8 +513,21 @@ export default function UsersScreen() {
               <RoleSelect
                 value={editRole}
                 disabled={editingUser?.id === currentUser?.id}
-                onChange={setEditRole}
+                onChange={newRole => {
+                  setEditRole(newRole);
+                  if (!isProjectScopedRole(newRole)) setEditProjectIds([]);
+                }}
               />
+              {isProjectScopedRole(editRole) ? (
+                <>
+                  <FieldLabel label="Assigned projects" />
+                  <MultiProjectSelect
+                    values={editProjectIds}
+                    onChange={setEditProjectIds}
+                    disabled={editingUser?.id === currentUser?.id}
+                  />
+                </>
+              ) : null}
               <TouchableOpacity
                 accessibilityRole="button"
                 style={[styles.addButton, styles.createSubmitButton, !canSubmitEdit && styles.disabledButton]}

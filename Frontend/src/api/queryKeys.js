@@ -44,6 +44,11 @@ export const weighmentKeys = {
   indicatorReading: () => [...weighmentKeys.all, 'indicatorReading'],
 }
 
+export const projectKeys = {
+  all: ['projects'],
+  list: () => [...projectKeys.all, 'list'],
+}
+
 export const dashboardKeys = {
   all: ['dashboard'],
   summary: (day) => [...dashboardKeys.all, 'summary', day ?? 'today'],

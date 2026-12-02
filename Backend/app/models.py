@@ -331,3 +331,39 @@ class User(Base):
     role = Column(String(20), nullable=False)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    assigned_projects = relationship(
+        "UserProjectAccess", back_populates="user", cascade="all, delete-orphan"
+    )
+
+    @property
+    def project_ids(self) -> list:
+        return [access.project_id for access in self.assigned_projects]
+
+
+# Roles whose data access is restricted to their assigned project(s), per app.schemas.Role.
+# admin, and site_supervisor (cross-site dashboards), are exempt and always see every project.
+PROJECT_SCOPED_ROLES = frozenset(
+    {"security_guard", "weighbridge_operator", "store_incharge", "quality_inspector"}
+)
+
+
+class UserProjectAccess(Base):
+    """Grants a project-scoped user (see PROJECT_SCOPED_ROLES) access to one project.
+
+    A user with no rows here and a scoped role sees/acts on no project data (fail closed),
+    until an admin assigns at least one project.
+    """
+
+    __tablename__ = "user_project_access"
+    __table_args__ = (
+        UniqueConstraint("user_id", "project_id", name="uq_user_project_access_user_project"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    user = relationship("User", back_populates="assigned_projects")
+    project = relationship("Project")

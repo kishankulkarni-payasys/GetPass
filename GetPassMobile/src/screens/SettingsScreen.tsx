@@ -7,6 +7,7 @@ import { Text } from '../components/LocalizedText';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LANGUAGES, LanguageCode } from '../i18n/translations';
 import { raisedSurface } from '../theme/neumorphism';
+import { showErrorToast, showSuccessToast } from '../utils/toast';
 
 // Lets the team point a device at a LAN IP (e.g. http://192.168.1.50:8000) without rebuilding,
 // using the override already supported by src/config/env.ts.
@@ -25,11 +26,14 @@ export default function SettingsScreen() {
     setSavedMessage(null);
     const trimmed = baseUrl.trim();
     if (!/^https?:\/\/.+/.test(trimmed)) {
-      setErrorMessage('Enter a full URL, e.g. http://192.168.1.50:8000');
+      const message = 'Enter a full URL, e.g. http://192.168.1.50:8000';
+      setErrorMessage(message);
+      showErrorToast(message);
       return;
     }
     setApiBaseUrl(trimmed);
     setSavedMessage('Saved. New requests will use this address.');
+    showSuccessToast('Saved. New requests will use this address.');
   }
 
   function handleResetDefault() {
@@ -37,10 +41,11 @@ export default function SettingsScreen() {
     setBaseUrl(fallback);
     setApiBaseUrl(fallback);
     setSavedMessage('Reset to the platform default.');
+    showSuccessToast('Reset to the platform default.');
   }
 
   function handleLanguageChange(nextLanguage: LanguageCode) {
-    setLanguage(nextLanguage).catch(() => undefined);
+    setLanguage(nextLanguage).catch(() => showErrorToast('Could not save the language preference. Please try again.'));
   }
 
   return (

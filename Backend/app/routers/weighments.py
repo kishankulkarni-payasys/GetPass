@@ -3,11 +3,12 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.auth import WEIGH_ROLES, require_roles
+from app.auth import WEIGH_ROLES, get_assigned_project_ids, require_roles
 from app.database import get_db
 from app.integrations import AdapterError, log_adapter_failure
 from app.integrations.weighbridge_indicator import get_indicator_adapter
 from app.models import User, VehicleEntry
+from app.project_access import ensure_entry_writable
 from app.schemas import IndicatorReadingOut, WeighmentCreate, WeighmentOut
 from app.weighing import INDICATOR_FAILED_DETAIL, capture_weighment
 
@@ -46,6 +47,7 @@ def create_weighment(
     entry = db.query(VehicleEntry).filter(VehicleEntry.id == entry_id).with_for_update().first()
     if not entry:
         raise HTTPException(status_code=404, detail=ENTRY_NOT_FOUND_DETAIL)
+    ensure_entry_writable(entry, get_assigned_project_ids(current_user, db))
     row = capture_weighment(db, entry, payload, current_user)
     db.commit()
     db.refresh(row)

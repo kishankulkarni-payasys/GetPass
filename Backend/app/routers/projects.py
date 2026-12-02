@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, require_admin
+from app.auth import get_assigned_project_ids, get_current_user, require_admin
 from app.database import get_db
-from app.models import Project, VehicleEntry, WeighbridgeMachine
+from app.models import Project, User, VehicleEntry, WeighbridgeMachine
 from app.schemas import ProjectCreate, ProjectOut, ProjectUpdate
 
 DUPLICATE_NAME_DETAIL = "A project with this name already exists"
@@ -17,8 +17,13 @@ router = APIRouter(prefix="/api/projects", tags=["projects"], dependencies=[Depe
 
 
 @router.get("", response_model=List[ProjectOut])
-def list_projects(db: Session = Depends(get_db)):
-    return db.query(Project).order_by(Project.name).all()
+def list_projects(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Project-scoped roles only see their assigned projects (empty, not an error, if none)."""
+    project_ids = get_assigned_project_ids(current_user, db)
+    query = db.query(Project)
+    if project_ids is not None:
+        query = query.filter(Project.id.in_(project_ids))
+    return query.order_by(Project.name).all()
 
 
 @router.post("", response_model=ProjectOut, status_code=201, dependencies=[Depends(require_admin)])

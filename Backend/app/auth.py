@@ -12,7 +12,7 @@ from fastapi import Cookie, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
+from app.models import PROJECT_SCOPED_ROLES, User, UserProjectAccess
 
 load_dotenv()
 
@@ -159,6 +159,18 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != ROLE_ADMIN:
         raise HTTPException(status_code=403, detail="Admin access required")
     return user
+
+
+def get_assigned_project_ids(user: User, db: Session) -> Optional[list]:
+    """Project IDs the user is restricted to, or None if the user's role is exempt (sees all).
+
+    Queried live (not cached in the JWT), so a project reassignment takes effect on the
+    user's very next request, not just their next login.
+    """
+    if user.role not in PROJECT_SCOPED_ROLES:
+        return None
+    rows = db.query(UserProjectAccess.project_id).filter(UserProjectAccess.user_id == user.id).all()
+    return [row[0] for row in rows]
 
 
 def require_quality_service(x_service_key: Optional[str] = Header(default=None)) -> str:

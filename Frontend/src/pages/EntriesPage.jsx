@@ -4,6 +4,7 @@ import EntryForm from '../components/EntryForm'
 import EntryTable from '../components/EntryTable'
 import GateOutTab from '../components/GateOutTab'
 import PageHeading from '../components/PageHeading'
+import ProjectSwitcher from '../components/ProjectSwitcher'
 import WeighbridgeTab from '../components/WeighbridgeTab'
 import Button from '../components/ui/Button'
 import Card from '../components/ui/Card'
@@ -123,6 +124,8 @@ function EntryLogFilters({ vehicleSearch, dateFrom, dateTo, onChange, onClear, o
             className="entry-filters-search w-full"
           />
         </FilterField>
+
+        <ProjectSwitcher id="entry-log-project-switcher" />
 
         <div className="entry-filters-mobile-actions">
           <Button

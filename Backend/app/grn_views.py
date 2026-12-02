@@ -133,13 +133,15 @@ def _entry_work_item(entry: VehicleEntry, group: str, now: datetime, receipt: Op
     )
 
 
-def _passes_without_grn(db: Session, now: datetime) -> List[GrnWorkItem]:
-    entries = (
-        db.query(VehicleEntry)
-        .filter(VehicleEntry.pass_type == PASS_TYPE_INWARD, VehicleEntry.pass_state.in_((ON_SITE, QUALITY_RESOLVED)))
-        .order_by(VehicleEntry.pass_state_changed_at.asc(), VehicleEntry.id.asc())
-        .all()
+def _passes_without_grn(
+    db: Session, now: datetime, project_ids: Optional[Sequence[int]] = None
+) -> List[GrnWorkItem]:
+    query = db.query(VehicleEntry).filter(
+        VehicleEntry.pass_type == PASS_TYPE_INWARD, VehicleEntry.pass_state.in_((ON_SITE, QUALITY_RESOLVED))
     )
+    if project_ids is not None:
+        query = query.filter(VehicleEntry.project_id.in_(project_ids))
+    entries = query.order_by(VehicleEntry.pass_state_changed_at.asc(), VehicleEntry.id.asc()).all()
     groups = {ON_SITE: GROUP_SEND_FOR_INSPECTION, QUALITY_RESOLVED: GROUP_READY_FOR_GRN}
     return [_entry_work_item(entry, groups[entry.pass_state], now) for entry in entries]
 
@@ -166,13 +168,19 @@ def _receipt_group(receipt: GoodsReceipt) -> str:
     return GROUP_PENDING_POST if receipt.erp_status in PENDING_POST_STATUSES else GROUP_APPROVED
 
 
-def _receipt_items(db: Session, status: Optional[str], erp_status: Optional[str], now: datetime) -> List[GrnWorkItem]:
-    receipts = (
-        db.query(GoodsReceipt)
-        .filter(_receipt_filter(status, erp_status))
-        .order_by(GoodsReceipt.created_at.asc(), GoodsReceipt.id.asc())
-        .all()
-    )
+def _receipt_items(
+    db: Session,
+    status: Optional[str],
+    erp_status: Optional[str],
+    now: datetime,
+    project_ids: Optional[Sequence[int]] = None,
+) -> List[GrnWorkItem]:
+    query = db.query(GoodsReceipt).filter(_receipt_filter(status, erp_status))
+    if project_ids is not None:
+        query = query.join(VehicleEntry, VehicleEntry.id == GoodsReceipt.entry_id).filter(
+            VehicleEntry.project_id.in_(project_ids)
+        )
+    receipts = query.order_by(GoodsReceipt.created_at.asc(), GoodsReceipt.id.asc()).all()
     entries: Dict[int, VehicleEntry] = {}
     for chunk in chunked([receipt.entry_id for receipt in receipts]):
         entries.update({entry.id: entry for entry in db.query(VehicleEntry).filter(VehicleEntry.id.in_(chunk))})
@@ -187,8 +195,17 @@ def _receipt_items(db: Session, status: Optional[str], erp_status: Optional[str]
     ]
 
 
-def build_store_work_list(db: Session, status: Optional[str], erp_status: Optional[str]) -> List[GrnWorkItem]:
-    """Without filters: send for inspection, ready for GRN, drafts, approved but not yet posted."""
+def build_store_work_list(
+    db: Session,
+    status: Optional[str],
+    erp_status: Optional[str],
+    project_ids: Optional[Sequence[int]] = None,
+) -> List[GrnWorkItem]:
+    """Without filters: send for inspection, ready for GRN, drafts, approved but not yet posted.
+
+    `project_ids` scopes the whole list to a project-scoped user's assigned projects
+    (None means unrestricted; an empty list yields an empty work list, not an error).
+    """
     now = utc_now_naive()
-    items = _passes_without_grn(db, now) if status is None and erp_status is None else []
-    return items + _receipt_items(db, status, erp_status, now)
+    items = _passes_without_grn(db, now, project_ids) if status is None and erp_status is None else []
+    return items + _receipt_items(db, status, erp_status, now, project_ids)

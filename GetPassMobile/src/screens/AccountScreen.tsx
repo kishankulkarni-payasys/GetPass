@@ -6,6 +6,8 @@ import { RootStackParamList } from '../navigation/RootNavigator';
 import { useAuth } from '../auth/AuthContext';
 import { Button, Card, colors } from '../components/ui';
 import { Text } from '../components/LocalizedText';
+import { useLanguage } from '../i18n/LanguageContext';
+import { showSuccessToast } from '../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Account'>;
 
@@ -13,6 +15,15 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Account'>;
 // no self-service password change (Backend/app/routers/users.py is admin-only), so neither does this.
 export default function AccountScreen({ navigation }: Props) {
   const { user, signOut } = useAuth();
+  const { t } = useLanguage();
+
+  async function handleSignOut() {
+    // signOut() only ever throws from its own best-effort network call, which it already
+    // swallows internally (see AuthContext.tsx) - the local session always ends, so this
+    // always counts as a successful logout from the screen's point of view.
+    await signOut();
+    showSuccessToast(t('Logged out successfully'));
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
@@ -31,7 +42,7 @@ export default function AccountScreen({ navigation }: Props) {
       </Card>
 
       <Card>
-        <Button label="Sign out" variant="danger" onPress={signOut} />
+        <Button label="Sign out" variant="danger" onPress={handleSignOut} />
       </Card>
     </ScrollView>
     </SafeAreaView>

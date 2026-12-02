@@ -368,6 +368,8 @@ class UserCreate(BaseModel):
     role: Role
     email: OptionalText(120) = None
     contact_no: OptionalText(20) = None
+    # Ignored for roles outside PROJECT_SCOPED_ROLES (they always see every project).
+    project_ids: List[int] = Field(default_factory=list)
 
 
 class UserUpdate(BaseModel):
@@ -377,6 +379,8 @@ class UserUpdate(BaseModel):
     password: Optional[Password] = None
     email: OptionalText(120) = None
     contact_no: OptionalText(20) = None
+    # Omitted (None) leaves current assignments untouched; [] clears them.
+    project_ids: Optional[List[int]] = None
 
 
 class UserOut(BaseModel):
@@ -390,6 +394,7 @@ class UserOut(BaseModel):
     created_at: UtcDatetime
     email: Optional[str] = None
     contact_no: Optional[str] = None
+    project_ids: List[int] = Field(default_factory=list)
 
 
 class UserPasswordOut(BaseModel):

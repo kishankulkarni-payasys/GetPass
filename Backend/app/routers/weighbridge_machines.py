@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, require_admin
+from app.auth import get_assigned_project_ids, get_current_user, require_admin
 from app.database import get_db
-from app.models import Project, WeighbridgeMachine
+from app.models import Project, User, WeighbridgeMachine
 from app.schemas import WeighbridgeMachineCreate, WeighbridgeMachineOut, WeighbridgeMachineUpdate
 
 DUPLICATE_DETAIL = "A machine with this project and machine ID, or this machine key, already exists"
@@ -27,11 +27,23 @@ router = APIRouter(
 
 
 @router.get("", response_model=List[WeighbridgeMachineOut])
-def list_weighbridge_machines(project_id: Optional[int] = None, db: Session = Depends(get_db)):
-    """Every user can read this, filtered by project; setup itself is admin-only."""
+def list_weighbridge_machines(
+    project_id: Optional[int] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Every user can read this, filtered by project; setup itself is admin-only.
+
+    A project-scoped user is further restricted to their assigned projects, even if they
+    pass an out-of-scope project_id: that combination yields an empty list, not someone
+    else's data.
+    """
     query = db.query(WeighbridgeMachine)
     if project_id:
         query = query.filter(WeighbridgeMachine.project_id == project_id)
+    project_ids = get_assigned_project_ids(current_user, db)
+    if project_ids is not None:
+        query = query.filter(WeighbridgeMachine.project_id.in_(project_ids))
     return query.order_by(WeighbridgeMachine.project_name, WeighbridgeMachine.machine_name).all()
 
 

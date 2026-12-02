@@ -13,13 +13,14 @@ import ListState from '../components/ui/ListState'
 import Pagination from '../components/ui/Pagination'
 import { usePagination } from '../hooks/usePagination'
 import PageHeading from '../components/PageHeading'
+import ProjectAssignment from '../components/ProjectAssignment'
 import RecordCard, { RecordCardList } from '../components/ui/RecordCard'
 import Select from '../components/ui/Select'
 import { apiErrorDetail, apiErrorMessage, translateApiDetail } from '../i18n/apiErrors'
-import { ROLE_OPTIONS, ROLES, roleLabel } from '../navigation/navItems'
+import { ROLE_OPTIONS, ROLES, isProjectScopedRole, roleLabel } from '../navigation/navItems'
 import './UsersPage.css'
 
-const initialForm = { username: '', password: '', full_name: '', role: ROLES.securityGuard }
+const initialForm = { username: '', password: '', full_name: '', role: ROLES.securityGuard, project_ids: [] }
 
 const CREATE_FORM_ID = 'create-user-form'
 const MAX_INITIALS = 2
@@ -57,7 +58,7 @@ function StatusBadges({ user, isSelf }) {
   )
 }
 
-function UserCard({ user, isSelf, isConfirmingDelete, onRoleChange, onToggleActive, onDeleteClick }) {
+function UserCard({ user, isSelf, isConfirmingDelete, onRoleChange, onToggleActive, onDeleteClick, onProjectsChange }) {
   const { t } = useLanguage()
   const roleSelectId = `card-role-${user.id}`
   return (
@@ -87,6 +88,18 @@ function UserCard({ user, isSelf, isConfirmingDelete, onRoleChange, onToggleActi
       >
         <RoleOptions />
       </Select>
+      {isProjectScopedRole(user.role) && (
+        <div className="mt-3">
+          <span className="users-role-label">{t('usersProjectsLabel')}</span>
+          <ProjectAssignment
+            role={user.role}
+            selectedIds={user.project_ids ?? []}
+            onChange={(ids) => onProjectsChange(user, ids)}
+            idPrefix={`card-${user.id}`}
+            showLabel={false}
+          />
+        </div>
+      )}
     </RecordCard>
   )
 }
@@ -125,7 +138,16 @@ export default function UsersPage() {
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    setForm((prev) => {
+      // Switching to a role that is not project-scoped leaves any picked
+      // projects behind, so a later switch back to a scoped role starts clean.
+      if (name === 'role' && !isProjectScopedRole(value)) return { ...prev, role: value, project_ids: [] }
+      return { ...prev, [name]: value }
+    })
+  }
+
+  const handleCreateProjectsChange = (projectIds) => {
+    setForm((prev) => ({ ...prev, project_ids: projectIds }))
   }
 
   const handleCreate = async (e) => {
@@ -158,6 +180,17 @@ export default function UsersPage() {
       await updateMutation.mutateAsync({ id: targetUser.id, updates: { role } })
       invalidate()
       showToast(t('usersToastRoleUpdated'), 'success')
+    } catch (err) {
+      // The session-expired toast already explains this failure.
+      if (!err.isSessionExpired) showToast(apiErrorMessage(err, t, 'usersErrorUpdate'), 'error')
+    }
+  }
+
+  const handleProjectsChange = async (targetUser, projectIds) => {
+    try {
+      await updateMutation.mutateAsync({ id: targetUser.id, updates: { project_ids: projectIds } })
+      invalidate()
+      showToast(t('usersToastProjectsUpdated'), 'success')
     } catch (err) {
       // The session-expired toast already explains this failure.
       if (!err.isSessionExpired) showToast(apiErrorMessage(err, t, 'usersErrorUpdate'), 'error')
@@ -227,6 +260,12 @@ export default function UsersPage() {
             <Select name="role" value={form.role} onChange={handleChange} aria-label={t('labelRole')}>
               <RoleOptions />
             </Select>
+            <ProjectAssignment
+              role={form.role}
+              selectedIds={form.project_ids}
+              onChange={handleCreateProjectsChange}
+              idPrefix="create"
+            />
             <Button type="submit" disabled={submitting} className="users-create-submit col-span-full sm:col-span-1">
               {submitting ? t('saving') : t('usersCreateSubmit')}
             </Button>
@@ -253,6 +292,7 @@ export default function UsersPage() {
               onRoleChange={handleRoleChange}
               onToggleActive={handleToggleActive}
               onDeleteClick={handleDeleteClick}
+              onProjectsChange={handleProjectsChange}
             />
           ))}
         </RecordCardList>
@@ -265,6 +305,7 @@ export default function UsersPage() {
                   <th>{t('labelUsername')}</th>
                   <th>{t('usersFullName')}</th>
                   <th>{t('labelRole')}</th>
+                  <th>{t('usersColProjects')}</th>
                   <th>{t('usersColStatus')}</th>
                   <th>{t('usersColActions')}</th>
                 </tr>
@@ -284,6 +325,19 @@ export default function UsersPage() {
                       >
                         <RoleOptions />
                       </Select>
+                    </td>
+                    <td className="align-top">
+                      {isProjectScopedRole(u.role) ? (
+                        <ProjectAssignment
+                          role={u.role}
+                          selectedIds={u.project_ids ?? []}
+                          onChange={(ids) => handleProjectsChange(u, ids)}
+                          idPrefix={`row-${u.id}`}
+                          showLabel={false}
+                        />
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td><ActiveBadge isActive={u.is_active} /></td>
                     <td className="space-x-2">

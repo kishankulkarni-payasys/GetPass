@@ -15,6 +15,8 @@ import { extractErrorMessage } from '../utils/apiError';
 import { insetSurfaceStyle, raisedSurface } from '../theme/neumorphism';
 import { Text, TextInput } from '../components/LocalizedText';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { useLanguage } from '../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -85,6 +87,7 @@ function FeatureRow({ label }: { label: string }) {
 
 export default function LoginScreen({ navigation }: Props) {
   const { signIn } = useAuth();
+  const { t } = useLanguage();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,9 +99,12 @@ export default function LoginScreen({ navigation }: Props) {
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      await signIn(username.trim(), password);
+      const authUser = await signIn(username.trim(), password);
+      showSuccessToast(t(`Welcome back, ${authUser.full_name}`));
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Unable to sign in. Check your connection and try again.'));
+      const message = extractErrorMessage(error, 'Unable to sign in. Check your connection and try again.');
+      setErrorMessage(message);
+      showErrorToast(message);
     } finally {
       setIsSubmitting(false);
     }

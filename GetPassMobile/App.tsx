@@ -13,6 +13,7 @@ import { queryClient } from './src/api/queryClient';
 import { AuthProvider } from './src/auth/AuthContext';
 import { LanguageProvider } from './src/i18n/LanguageContext';
 import RootNavigator from './src/navigation/RootNavigator';
+import { AppToast } from './src/components/AppToast';
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -27,6 +28,8 @@ function App() {
           </LanguageProvider>
         </AuthProvider>
       </QueryClientProvider>
+      {/* Mounted once at the app root so any screen can fire a toast via src/utils/toast.ts. */}
+      <AppToast />
     </SafeAreaProvider>
   );
 }

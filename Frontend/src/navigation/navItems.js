@@ -13,6 +13,19 @@ export const ROLES = {
 
 const ALL_ROLES = Object.values(ROLES)
 
+// Roles whose data access is limited to their assigned projects. admin and
+// site_supervisor are exempt: they always see every project, no assignment needed.
+export const PROJECT_SCOPED_ROLES = [
+  ROLES.securityGuard,
+  ROLES.weighbridgeOperator,
+  ROLES.storeIncharge,
+  ROLES.qualityInspector,
+]
+
+export function isProjectScopedRole(role) {
+  return PROJECT_SCOPED_ROLES.includes(role)
+}
+
 // Sections shown inside EntriesPage (/entries/:section), so the page and its
 // Entry Log filters stay mounted while the user switches between them.
 export const ENTRY_SECTIONS = {

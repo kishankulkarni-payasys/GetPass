@@ -1,7 +1,7 @@
 """Response shapes for the quality queue, quality results and the external Quality app."""
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from sqlalchemy.orm import Session, selectinload
 
@@ -48,14 +48,17 @@ def challan_lines_out(entry: VehicleEntry) -> List[ChallanLineOut]:
     return [ChallanLineOut.model_validate(line) for line in entry.challan_lines]
 
 
-def _queue_entries(db: Session, states) -> List[VehicleEntry]:
-    return (
+def _queue_entries(
+    db: Session, states, project_ids: Optional[Sequence[int]] = None
+) -> List[VehicleEntry]:
+    query = (
         db.query(VehicleEntry)
         .options(selectinload(VehicleEntry.challan_lines))
         .filter(VehicleEntry.pass_type == PASS_TYPE_INWARD, VehicleEntry.pass_state.in_(states))
-        .order_by(VehicleEntry.pass_state_changed_at.asc(), VehicleEntry.id.asc())
-        .all()
     )
+    if project_ids is not None:
+        query = query.filter(VehicleEntry.project_id.in_(project_ids))
+    return query.order_by(VehicleEntry.pass_state_changed_at.asc(), VehicleEntry.id.asc()).all()
 
 
 def _queue_item(entry: VehicleEntry, current: Optional[QualityResult], now: datetime) -> QualityQueueItem:
@@ -76,9 +79,11 @@ def _queue_item(entry: VehicleEntry, current: Optional[QualityResult], now: date
     )
 
 
-def build_quality_queue(db: Session) -> List[QualityQueueItem]:
+def build_quality_queue(
+    db: Session, project_ids: Optional[Sequence[int]] = None
+) -> List[QualityQueueItem]:
     """Passes awaiting a result, then resolved ones still correctable (oldest first)."""
-    entries = _queue_entries(db, QUEUE_STATES)
+    entries = _queue_entries(db, QUEUE_STATES, project_ids)
     currents: Dict[int, QualityResult] = get_current_results_by_entry(db, [entry.id for entry in entries])
     now = utc_now_naive()
     return [_queue_item(entry, currents.get(entry.id), now) for entry in entries]

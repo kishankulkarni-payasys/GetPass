@@ -1,7 +1,7 @@
 """Control-tower KPIs and live board (spec 8.7)."""
 
 from datetime import date, datetime
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session, selectinload
@@ -76,7 +76,9 @@ def _board_row(entry: VehicleEntry, now: datetime) -> DashboardRow:
     )
 
 
-def _board_entries(db: Session, day_start: datetime, day_end: datetime) -> List[VehicleEntry]:
+def _board_entries(
+    db: Session, day_start: datetime, day_end: datetime, project_ids: Optional[Sequence[int]] = None
+) -> List[VehicleEntry]:
     """Open passes of any day plus passes that left or were cancelled on the chosen day."""
     exited_on_day = and_(VehicleEntry.pass_state == GATE_OUT, VehicleEntry.exit_time >= day_start, VehicleEntry.exit_time < day_end)
     cancelled_on_day = and_(
@@ -84,12 +86,14 @@ def _board_entries(db: Session, day_start: datetime, day_end: datetime) -> List[
         VehicleEntry.pass_state_changed_at >= day_start,
         VehicleEntry.pass_state_changed_at < day_end,
     )
-    return (
+    query = (
         db.query(VehicleEntry)
         .options(selectinload(VehicleEntry.goods_receipt))
         .filter(or_(VehicleEntry.pass_state.in_(OPEN_STATES), exited_on_day, cancelled_on_day))
-        .all()
     )
+    if project_ids is not None:
+        query = query.filter(VehicleEntry.project_id.in_(project_ids))
+    return query.all()
 
 
 def _average_dwell(entries: List[VehicleEntry], day_start: datetime, day_end: datetime) -> Optional[int]:
@@ -99,17 +103,38 @@ def _average_dwell(entries: List[VehicleEntry], day_start: datetime, day_end: da
     return round(sum(dwell_minutes(entry) for entry in exited) / len(exited))
 
 
-def _kpis(db: Session, entries: List[VehicleEntry], day_start: datetime, day_end: datetime, now: datetime) -> DashboardKpis:
+def _pending_post_count(db: Session, project_ids: Optional[Sequence[int]]) -> int:
+    query = db.query(func.count(GoodsReceipt.id)).filter(GoodsReceipt.erp_status.in_((ERP_PENDING, ERP_FAILED)))
+    if project_ids is not None:
+        query = query.join(VehicleEntry, VehicleEntry.id == GoodsReceipt.entry_id).filter(
+            VehicleEntry.project_id.in_(project_ids)
+        )
+    return query.scalar() or 0
+
+
+def _vehicles_today_count(
+    db: Session, day_start: datetime, day_end: datetime, project_ids: Optional[Sequence[int]]
+) -> int:
+    query = db.query(func.count(VehicleEntry.id)).filter(
+        VehicleEntry.entry_time >= day_start, VehicleEntry.entry_time < day_end
+    )
+    if project_ids is not None:
+        query = query.filter(VehicleEntry.project_id.in_(project_ids))
+    return query.scalar() or 0
+
+
+def _kpis(
+    db: Session,
+    entries: List[VehicleEntry],
+    day_start: datetime,
+    day_end: datetime,
+    now: datetime,
+    project_ids: Optional[Sequence[int]] = None,
+) -> DashboardKpis:
     open_entries = [entry for entry in entries if entry.pass_state in OPEN_STATES]
     awaiting = [entry for entry in open_entries if entry.pass_state == QUALITY_PENDING]
-    pending_post = (
-        db.query(func.count(GoodsReceipt.id)).filter(GoodsReceipt.erp_status.in_((ERP_PENDING, ERP_FAILED))).scalar()
-    )
-    vehicles_today = (
-        db.query(func.count(VehicleEntry.id))
-        .filter(VehicleEntry.entry_time >= day_start, VehicleEntry.entry_time < day_end)
-        .scalar()
-    )
+    pending_post = _pending_post_count(db, project_ids)
+    vehicles_today = _vehicles_today_count(db, day_start, day_end, project_ids)
     return DashboardKpis(
         on_site_now=len(open_entries),
         awaiting_quality=len(awaiting),
@@ -120,10 +145,14 @@ def _kpis(db: Session, entries: List[VehicleEntry], day_start: datetime, day_end
     )
 
 
-def build_dashboard_summary(db: Session, day: date) -> DashboardSummary:
+def build_dashboard_summary(
+    db: Session, day: date, project_ids: Optional[Sequence[int]] = None
+) -> DashboardSummary:
+    """`project_ids` scopes the board and KPIs to a project-scoped user's assigned projects
+    (None means unrestricted; an empty list yields an empty board, not an error)."""
     now = utc_now_naive()
     day_start, day_end = site_day_bounds_utc(day)
-    entries = _board_entries(db, day_start, day_end)
+    entries = _board_entries(db, day_start, day_end, project_ids)
     rows = [_board_row(entry, now) for entry in entries]
     # Open passes first, then the longest dwell first within each group.
     rows.sort(key=lambda row: (row.pass_state not in OPEN_STATES, -row.dwell_minutes))
@@ -132,6 +161,6 @@ def build_dashboard_summary(db: Session, day: date) -> DashboardSummary:
         generated_at=now,
         dwell_sla_minutes=DWELL_SLA_MINUTES,
         quality_sla_minutes=QUALITY_SLA_MINUTES,
-        kpis=_kpis(db, entries, day_start, day_end, now),
+        kpis=_kpis(db, entries, day_start, day_end, now, project_ids),
         board=rows,
     )
