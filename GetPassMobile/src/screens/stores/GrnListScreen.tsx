@@ -9,6 +9,8 @@ import { EmptyState, ErrorBanner, LoadingView, PlateBadge, StatusBadge } from '.
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = MainTabScreenProps<'StoresTab'>;
 type GroupId = Exclude<GrnWorkGroup, 'approved'>;
@@ -151,6 +153,7 @@ function WorkCard({
 }
 
 export default function GrnListScreen({ navigation }: Props) {
+  const { t } = useLanguage();
   const {
     data: fetchedItems,
     isLoading,
@@ -191,16 +194,24 @@ export default function GrnListScreen({ navigation }: Props) {
     return result;
   }, [items]);
 
-  async function runAction(item: GrnWorkItem, action: () => Promise<unknown>, openEditor = false) {
+  async function runAction(
+    item: GrnWorkItem,
+    action: () => Promise<unknown>,
+    successToast: string,
+    openEditor = false,
+  ) {
     setBusyId(item.entry_id);
     setActionError(null);
     try {
       await action();
+      showSuccessToast(successToast);
       if (openEditor) {
         navigation.navigate('GrnDetail', { entryId: item.entry_id });
       }
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'The action could not be completed.'));
+      const message = extractErrorMessage(error, 'The action could not be completed.');
+      setActionError(message);
+      showErrorToast(t('The action could not be completed'));
     } finally {
       setBusyId(null);
     }
@@ -251,9 +262,15 @@ export default function GrnListScreen({ navigation }: Props) {
             item={item}
             busy={busy}
             onOpen={() => navigation.navigate('GrnDetail', { entryId: item.entry_id })}
-            onSendToInspection={() => runAction(item, () => sendToQualityMutation.mutateAsync(item.entry_id))}
-            onStartGrn={() => runAction(item, () => startGrnMutation.mutateAsync(item.entry_id), true)}
-            onRetryPost={() => runAction(item, () => retryGrnPostMutation.mutateAsync(item.entry_id))}
+            onSendToInspection={() =>
+              runAction(item, () => sendToQualityMutation.mutateAsync(item.entry_id), t('Sent for inspection'))
+            }
+            onStartGrn={() =>
+              runAction(item, () => startGrnMutation.mutateAsync(item.entry_id), t('GRN draft created'), true)
+            }
+            onRetryPost={() =>
+              runAction(item, () => retryGrnPostMutation.mutateAsync(item.entry_id), 'ERP post retried.')
+            }
           />
         );
       }}

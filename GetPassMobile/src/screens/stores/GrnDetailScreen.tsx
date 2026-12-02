@@ -19,6 +19,7 @@ import type { GrnLineOut } from '../../types/grn';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GrnDetail'>;
 
@@ -236,9 +237,12 @@ export default function GrnDetailScreen({ route, navigation }: Props) {
     try {
       await editGrnLinesMutation.mutateAsync({ entryId, payload: getEditPayload() });
       setSuccessMessage('Draft saved.');
+      showSuccessToast('GRN draft saved');
       setIsLinesInitialized(false);
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not save the GRN lines.'));
+      const message = extractErrorMessage(error, 'Could not save the GRN lines.');
+      setErrorMessage(message);
+      showErrorToast('The action could not be completed');
     }
   }
 
@@ -253,9 +257,12 @@ export default function GrnDetailScreen({ route, navigation }: Props) {
       if (hasUnsavedChanges) await editGrnLinesMutation.mutateAsync({ entryId, payload: getEditPayload() });
       await approveGrnMutation.mutateAsync(entryId);
       setSuccessMessage('GRN approved.');
+      showSuccessToast('GRN approved');
       setIsLinesInitialized(false);
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not approve the GRN.'));
+      const message = extractErrorMessage(error, 'Could not approve the GRN.');
+      setErrorMessage(message);
+      showErrorToast('The action could not be completed');
     }
   }
 
@@ -265,8 +272,11 @@ export default function GrnDetailScreen({ route, navigation }: Props) {
     try {
       await retryGrnPostMutation.mutateAsync(entryId);
       setSuccessMessage('ERP post retried.');
+      showSuccessToast('ERP post retried.');
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not retry the ERP post.'));
+      const message = extractErrorMessage(error, 'Could not retry the ERP post.');
+      setErrorMessage(message);
+      showErrorToast('The action could not be completed');
     }
   }
 

@@ -30,6 +30,7 @@ import { extractErrorMessage, isStaleMachineAssignmentError } from '../../utils/
 import { background, raisedSurface, insetSurfaceStyle } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = MainTabScreenProps<'GateInTab'>;
 type PhotoAssets = Partial<Record<EntryPhotoKind, Asset>>;
@@ -755,8 +756,11 @@ export default function NewEntryScreen({ navigation }: Props) {
       });
       setDocScanSavedId(saved.id);
       setDocScanModalStatus('saved');
+      showSuccessToast(t('Document saved'));
     } catch (error) {
-      setDocScanError(extractErrorMessage(error, t('Could not save the scanned document. Try again.')));
+      const message = extractErrorMessage(error, t('Could not save the scanned document. Try again.'));
+      setDocScanError(message);
+      showErrorToast(message);
     } finally {
       setIsDocScanSaving(false);
     }
@@ -819,9 +823,12 @@ export default function NewEntryScreen({ navigation }: Props) {
       if (result.failed.length === 0) {
         setPendingUpload(null);
         setSuccessMessage('All selected photos are now attached to the pass.');
+        showSuccessToast('All selected photos are now attached to the pass.');
       } else {
         setPendingUpload({ ...pendingUpload, items: result.failed });
-        setErrorMessage(`Some photos could not be uploaded. ${result.errors.join(' ')}`);
+        const message = `Some photos could not be uploaded. ${result.errors.join(' ')}`;
+        setErrorMessage(message);
+        showErrorToast(message);
       }
     } finally {
       setIsRetryingPhotos(false);
@@ -854,6 +861,7 @@ export default function NewEntryScreen({ navigation }: Props) {
       });
 
       setSuccessMessage(`Pass created for ${entry.vehicle_number}.`);
+      showSuccessToast(t('Pass created'));
       const selectedPhotos = passType === 'inward'
         ? PHOTO_TILES.flatMap(({ kind }) => {
             const asset = photos[kind];
@@ -864,7 +872,9 @@ export default function NewEntryScreen({ navigation }: Props) {
         const result = await uploadPhotos(entry.id, selectedPhotos, uploadEntryPhotoMutation.mutateAsync);
         if (result.failed.length > 0) {
           setPendingUpload({ entryId: entry.id, items: result.failed });
-          setErrorMessage(`The pass was created, but some photos could not be uploaded. Retry the upload below. ${result.errors.join(' ')}`);
+          const message = `The pass was created, but some photos could not be uploaded. Retry the upload below. ${result.errors.join(' ')}`;
+          setErrorMessage(message);
+          showErrorToast(message);
         }
       }
       resetForm(true);
@@ -874,11 +884,13 @@ export default function NewEntryScreen({ navigation }: Props) {
         // device was assigned - drop the stale assignment so the guard is prompted to redo it
         // (the banner below reappears once useAssignedMachine() refetches).
         await clearAssignedMachineMutation.mutateAsync();
-        setErrorMessage(
-          'This device\'s assigned weighbridge machine is no longer valid. Go to More > Assign Machine to assign it again.',
-        );
+        const message = 'This device\'s assigned weighbridge machine is no longer valid. Go to More > Assign Machine to assign it again.';
+        setErrorMessage(message);
+        showErrorToast(message);
       } else {
-        setErrorMessage(extractErrorMessage(error, 'Could not create the pass. Check the details and try again.'));
+        const message = extractErrorMessage(error, 'Could not create the pass. Check the details and try again.');
+        setErrorMessage(message);
+        showErrorToast(t('The pass could not be created'));
       }
     } finally {
       setIsSubmitting(false);

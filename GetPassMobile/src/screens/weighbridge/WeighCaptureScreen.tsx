@@ -24,6 +24,8 @@ import { ErrorBanner, FieldLabel, Input, PlateBadge, StatusBadge } from '../../c
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'WeighCapture'>;
 type SelectOption<T extends string> = { value: T; label: string };
@@ -269,6 +271,7 @@ function PhotoHeader({
 
 export default function WeighCaptureScreen({ route, navigation }: Props) {
   const { entryId, vehicleNumber, kind: initialKind = 'gross' } = route.params;
+  const { t } = useLanguage();
   const { data: entry, isLoading, error: loadError, refetch } = useEntryDetail(entryId);
   const [kind, setKind] = useState<WeighmentKind>(initialKind);
   const [weight, setWeight] = useState('');
@@ -346,11 +349,14 @@ export default function WeighCaptureScreen({ route, navigation }: Props) {
         },
       });
       setSuccessMessage(`${kind === 'gross' ? 'Gross' : 'Tare'} weight captured for ${vehicleNumber}.`);
+      showSuccessToast(t('Weight recorded'));
       setWeight('');
       setManualReason('');
       setSupersedeReason('');
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not capture the weight.'));
+      const message = extractErrorMessage(error, 'Could not capture the weight.');
+      setErrorMessage(message);
+      showErrorToast(t('The weight could not be recorded'));
     }
   }
 
@@ -434,11 +440,15 @@ export default function WeighCaptureScreen({ route, navigation }: Props) {
       await refetch();
       if (failures.length > 0) {
         setErrorMessage(`${uploaded > 0 ? `${uploaded} photo(s) uploaded. ` : ''}${failures.join(' ')}`);
+        showErrorToast(t('Failed to upload photo'));
       } else {
         setPhotoMessage(`${uploaded} photo(s) uploaded.`);
+        showSuccessToast(t('Photo uploaded'));
       }
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not open the camera or image picker.'));
+      const message = extractErrorMessage(error, 'Could not open the camera or image picker.');
+      setErrorMessage(message);
+      showErrorToast(message);
     } finally {
       setIsPickingPhoto(false);
     }

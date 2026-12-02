@@ -20,6 +20,7 @@ import { extractErrorMessage } from '../../utils/apiError';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EntryList'>;
 type Tone = 'good' | 'warn' | 'crit' | 'info' | 'neutral';
@@ -415,9 +416,11 @@ export default function EntryListScreen({ route, navigation }: Props) {
         entryId: entry.id,
         payload: { rejected_material_on_vehicle: rejectedMaterialOnVehicle },
       });
-      Alert.alert(t('Gate-out complete'), t(`${entry.vehicle_number} has been let out.`));
+      showSuccessToast(t('Vehicle let out'));
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Failed to let the vehicle out.'));
+      const message = extractErrorMessage(error, 'Failed to let the vehicle out.');
+      setActionError(message);
+      showErrorToast(t('Failed to let the vehicle out'));
     } finally {
       setActingEntryId(null);
     }

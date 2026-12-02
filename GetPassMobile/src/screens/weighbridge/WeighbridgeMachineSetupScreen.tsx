@@ -26,6 +26,7 @@ import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 const MIN_FIELD_LENGTH = 1;
 
@@ -181,9 +182,12 @@ export default function WeighbridgeMachineSetupScreen() {
         machine_key: createForm.machineKey.trim(),
         location: createForm.location.trim() || null,
       });
+      showSuccessToast(t('Machine created'));
       closeCreateForm();
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not create that machine.'));
+      const message = extractErrorMessage(error, 'Could not create that machine.');
+      setActionError(message);
+      showErrorToast(message);
     }
   }
 
@@ -219,9 +223,12 @@ export default function WeighbridgeMachineSetupScreen() {
           location: editForm.location.trim() || null,
         },
       });
+      showSuccessToast(t('Machine updated'));
       setEditingMachine(null);
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not update that machine.'));
+      const message = extractErrorMessage(error, 'Could not update that machine.');
+      setActionError(message);
+      showErrorToast(message);
     } finally {
       setMutatingMachineId(null);
     }
@@ -235,8 +242,11 @@ export default function WeighbridgeMachineSetupScreen() {
         machineId: target.id,
         payload: { status: target.status === 'active' ? 'inactive' : 'active' },
       });
+      showSuccessToast(t(target.status === 'active' ? 'Machine deactivated' : 'Machine activated'));
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not update that machine.'));
+      const message = extractErrorMessage(error, 'Could not update that machine.');
+      setActionError(message);
+      showErrorToast(message);
     } finally {
       setMutatingMachineId(null);
     }
@@ -247,8 +257,11 @@ export default function WeighbridgeMachineSetupScreen() {
     setMutatingMachineId(target.id);
     try {
       await deleteMutation.mutateAsync(target.id);
+      showSuccessToast(t('Machine deleted'));
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not delete that machine.'));
+      const message = extractErrorMessage(error, 'Could not delete that machine.');
+      setActionError(message);
+      showErrorToast(message);
     } finally {
       setMutatingMachineId(null);
     }

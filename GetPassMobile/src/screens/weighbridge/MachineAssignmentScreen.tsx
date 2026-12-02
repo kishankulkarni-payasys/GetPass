@@ -14,6 +14,7 @@ import { extractErrorMessage } from '../../utils/apiError';
 import { background, raisedSurface } from '../../theme/neumorphism';
 import { Text } from '../../components/LocalizedText';
 import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 function MachineRow({
   machine,
@@ -86,8 +87,11 @@ export default function MachineAssignmentScreen() {
         machine_key: machine.machine_key,
         machine_name: machine.machine_name,
       });
+      showSuccessToast(t('Machine assigned to this device'));
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'Could not save the machine assignment.'));
+      const message = extractErrorMessage(error, 'Could not save the machine assignment.');
+      setActionError(message);
+      showErrorToast(t('Could not save the machine assignment'));
     }
   }
 
@@ -97,7 +101,18 @@ export default function MachineAssignmentScreen() {
       t('This device will not be able to create gate-in passes until a machine is assigned again.'),
       [
         { text: t('Cancel'), style: 'cancel' },
-        { text: t('Clear'), style: 'destructive', onPress: () => { clearAssignedMutation.mutate(); } },
+        {
+          text: t('Clear'),
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await clearAssignedMutation.mutateAsync();
+              showSuccessToast(t('Device assignment cleared'));
+            } catch (error) {
+              showErrorToast(extractErrorMessage(error, 'Could not clear the machine assignment.'));
+            }
+          },
+        },
       ],
     );
   }

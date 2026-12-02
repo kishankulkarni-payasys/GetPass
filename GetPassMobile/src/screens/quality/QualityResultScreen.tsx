@@ -17,6 +17,8 @@ import { ErrorBanner, LoadingView, PlateBadge } from '../../components/ui';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
 import { Text, TextInput } from '../../components/LocalizedText';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'QualityResult'>;
 
@@ -59,6 +61,7 @@ function formatResult(result: QualityResult): string {
 
 export default function QualityResultScreen({ route, navigation }: Props) {
   const { entryId } = route.params;
+  const { t } = useLanguage();
   const { data: entry, isLoading, error: loadError } = useEntryDetail(entryId);
   const [lines, setLines] = useState<LineDraft[]>([]);
   const [resultRemarks, setResultRemarks] = useState('');
@@ -116,9 +119,12 @@ export default function QualityResultScreen({ route, navigation }: Props) {
           remarks: resultRemarks.trim() || undefined,
         },
       });
+      showSuccessToast(t('Quality result recorded'));
       navigation.goBack();
     } catch (error) {
-      setErrorMessage(extractErrorMessage(error, 'Could not save the quality result.'));
+      const message = extractErrorMessage(error, 'Could not save the quality result.');
+      setErrorMessage(message);
+      showErrorToast(t('Failed to record the quality result'));
     }
   }
 

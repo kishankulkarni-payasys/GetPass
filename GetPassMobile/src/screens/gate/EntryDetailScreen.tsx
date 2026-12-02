@@ -14,6 +14,8 @@ import type { RootStackParamList } from '../../navigation/RootNavigator';
 import type { AuditOut, PassDetailOut, PassState, PhotoOut, WeighmentOut } from '../../types/entries';
 import { extractErrorMessage } from '../../utils/apiError';
 import { background, insetSurfaceStyle, raisedSurface } from '../../theme/neumorphism';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EntryDetail'>;
 type Tone = 'good' | 'warn' | 'crit' | 'neutral';
@@ -443,6 +445,7 @@ function AuditHistory({ audit }: { audit: AuditOut[] }) {
 export default function EntryDetailScreen({ route, navigation }: Props) {
   const { entryId } = route.params;
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { data: entry, isLoading, error: loadError } = useEntryDetail(entryId);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
@@ -454,14 +457,17 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
   const startGrnMutation = useStartGrn();
   const sendToQualityMutation = useSendToQuality();
 
-  async function runAction(action: () => Promise<unknown>): Promise<boolean> {
+  async function runAction(action: () => Promise<unknown>, successToast?: string, errorToast?: string): Promise<boolean> {
     setActionError(null);
     setIsActing(true);
     try {
       await action();
+      if (successToast) showSuccessToast(successToast);
       return true;
     } catch (error) {
-      setActionError(extractErrorMessage(error, 'That action could not be completed.'));
+      const message = extractErrorMessage(error, 'That action could not be completed.');
+      setActionError(message);
+      showErrorToast(errorToast ?? message);
       return false;
     } finally {
       setIsActing(false);
@@ -503,7 +509,7 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
       key: 'quality-send',
       label: 'Send for inspection',
       variant: 'primary',
-      onPress: () => runAction(() => sendToQualityMutation.mutateAsync(entry.id)),
+      onPress: () => runAction(() => sendToQualityMutation.mutateAsync(entry.id), t('Sent for inspection')),
     });
   }
   if (canEnterQuality) {
@@ -520,7 +526,7 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
       label: 'Start GRN',
       variant: 'primary',
       onPress: async () => {
-        const ok = await runAction(() => startGrnMutation.mutateAsync(entry.id));
+        const ok = await runAction(() => startGrnMutation.mutateAsync(entry.id), t('GRN draft created'));
         if (ok) navigation.navigate('GrnDetail', { entryId: entry.id });
       },
     });
@@ -539,11 +545,14 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
       label: 'Go to gate-out',
       variant: 'primary',
       onPress: () =>
-        runAction(() =>
-          gateOutMutation.mutateAsync({
-            entryId: entry.id,
-            payload: { rejected_material_on_vehicle: needsRejectedConfirm },
-          }),
+        runAction(
+          () =>
+            gateOutMutation.mutateAsync({
+              entryId: entry.id,
+              payload: { rejected_material_on_vehicle: needsRejectedConfirm },
+            }),
+          t('Vehicle let out'),
+          t('Failed to let the vehicle out'),
         ),
     });
   }
@@ -593,8 +602,10 @@ export default function EntryDetailScreen({ route, navigation }: Props) {
             disabled={cancelReason.trim().length < 5 || isActing}
             loading={isActing}
             onPress={async () => {
-              const cancelled = await runAction(() =>
-                cancelMutation.mutateAsync({ entryId: entry.id, payload: { reason: cancelReason.trim() } }),
+              const cancelled = await runAction(
+                () => cancelMutation.mutateAsync({ entryId: entry.id, payload: { reason: cancelReason.trim() } }),
+                t('Pass cancelled'),
+                t('Failed to cancel the pass'),
               );
               if (cancelled) setShowCancelForm(false);
             }}
